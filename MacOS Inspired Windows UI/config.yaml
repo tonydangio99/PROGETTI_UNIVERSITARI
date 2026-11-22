@@ -1,0 +1,220 @@
+watch_stylesheet: true
+watch_config: true
+debug: false
+
+bars:
+  status-bar:
+    enabled: true
+    screens: ['*']
+    class_name: "yasb-bar"
+    alignment:
+      position: "top"
+      center: false
+    blur_effect:
+      enabled: false
+      acrylic: false
+      dark_mode: true
+      round_corners: false
+      border_color: "None"
+    window_flags:
+      always_on_top: true
+      windows_app_bar: true
+      hide_on_fullscreen: true
+    dimensions:
+      width: "100%"
+      height: 32
+    padding:
+      top: 6
+      left: 10
+      bottom: 0
+      right: 10
+    widgets:
+      left:
+        - "notifications"
+        - "control_center"
+        - "terminal"
+        - "taskbar"
+      center: []
+      right:
+        - "systray"
+        - "wifi"
+        - "bluetooth"
+        - "volume"
+        - "battery"
+        - "clock"
+
+widgets:
+  notifications:
+    type: "yasb.notifications.NotificationsWidget"
+    options:
+      label: "<span>\uf0f3</span> {count}"
+      label_alt: "<span>\uf0f3</span>"
+      hide_empty: false
+      tooltip: false
+      callbacks:
+        on_left: "toggle_notification"
+        on_right: "clear_notifications"
+
+  control_center:
+    type: "yasb.custom.CustomWidget"
+    options:
+      label: "<span>\uf1de</span>"
+      label_alt: "<span>\uf1de</span>"
+      class_name: "control-center-widget"
+      callbacks:
+        on_left: "exec powershell.exe -NoProfile -WindowStyle Hidden -EncodedCommand JABrAD0AQQBkAGQALQBUAHkAcABlACAALQBNAGUAbQBiAGUAcgBEAGUAZgBpAG4AaQB0AGkAbwBuACAAJwBbAEQAbABsAEkAbQBwAG8AcgB0ACgAIgB1AHMAZQByADMAMgAuAGQAbABsACIAKQBdACAAcAB1AGIAbABpAGMAIABzAHQAYQB0AGkAYwAgAGUAeAB0AGUAcgBuACAAdgBvAGkAZAAgAGsAZQB5AGIAZABfAGUAdgBlAG4AdAAoAGIAeQB0AGUAIABiAFYAawAsACAAYgB5AHQAZQAgAGIAUwBjAGEAbgAsACAAdQBpAG4AdAAgAGQAdwBGAGwAYQBnAHMALAAgAFUASQBuAHQAUAB0AHIAIABkAHcARQB4AHQAcgBhAEkAbgBmAG8AKQA7ACcAIAAtAE4AYQBtAGUAIABXACAALQBOAGEAbQBlAHMAcABhAGMAZQAgAFUAIAAtAFAAYQBzAHMAVABoAHIAdQA7ACAAJABrADoAOgBrAGUAeQBiAGQAXwBlAHYAZQBuAHQAKAAwAHgANQBCACwAMAAsADAALABbAFUASQBuAHQAUAB0AHIAXQA6ADoAWgBlAHIAbwApADsAIAAkAGsAOgA6AGsAZQB5AGIAZABfAGUAdgBlAG4AdAAoADAAeAA0ADEALAAwACwAMAAsAFsAVQBJAG4AdABQAHQAcgBdADoAOgBaAGUAcgBvACkAOwAgACQAawA6ADoAawBlAHkAYgBkAF8AZQB2AGUAbgB0ACgAMAB4ADQAMQAsADAALAAyACwAWwBVAEkAbgB0AFAAdAByAF0AOgA6AFoAZQByAG8AKQA7ACAAJABrADoAOgBrAGUAeQBiAGQAXwBlAHYAZQBuAHQAKAAwAHgANQBCACwAMAAsADIALABbAFUASQBuAHQAUAB0AHIAXQA6ADoAWgBlAHIAbwApAA=="
+
+  terminal:
+    type: "yasb.custom.CustomWidget"
+    options:
+      label: "<span>\uf120</span>"
+      label_alt: "<span>\uf120</span>"
+      class_name: "terminal-widget"
+      tooltip: true
+      tooltip_label: "Open PowerShell"
+      callbacks:
+        on_left: "exec powershell.exe -NoProfile -WindowStyle Hidden -Command Start-Process powershell.exe -WorkingDirectory C:\\Users\\YOUR_USERNAME"
+        on_right: "exec powershell.exe -NoProfile -WindowStyle Hidden -Command Start-Process wt.exe -ArgumentList '-d C:\\Users\\YOUR_USERNAME'"
+
+  taskbar:
+    type: "yasb.taskbar.TaskbarWidget"
+    options:
+      icon_size: 16
+      tooltip: false
+      show_only_visible: false
+      strict_filtering: true
+      monitor_exclusive: false
+      hide_empty: true
+      animation:
+        enabled: true
+        duration: 200
+      preview:
+        enabled: true
+        width: 240
+        delay: 400
+      title_label:
+        enabled: false
+      ignore_apps:
+        processes: []
+        titles: []
+        classes: []
+      callbacks:
+        on_left: "toggle_window"
+        on_middle: "close_app"
+        on_right: "context_menu"
+
+  systray:
+    type: "yasb.systray.SystrayWidget"
+    options:
+      class_name: "systray"
+      label_collapsed: "\uf0d9"
+      label_expanded: "\uf0da"
+      label_position: "left"
+      icon_size: 16
+      pin_click_modifier: "alt"
+      show_unpinned: false
+      show_unpinned_button: true
+      show_battery: false
+      show_volume: false
+      show_network: false
+
+  wifi:
+    type: "yasb.wifi.WifiWidget"
+    options:
+      label: "<span>{wifi_icon}</span>"
+      label_alt: "<span>{wifi_icon}</span> {wifi_name}"
+      update_interval: 5000
+      wifi_icons:
+        - "\udb81\uddaa"
+        - "\ue701"
+        - "\ue701"
+        - "\ue701"
+        - "\ue701"
+      callbacks:
+        on_left: "exec cmd.exe /c start ms-settings:network-wifi"
+        on_middle: "do_nothing"
+        on_right: "toggle_label"
+
+  bluetooth:
+    type: "yasb.bluetooth.BluetoothWidget"
+    options:
+      label: "<span>{icon}</span> {device_name}"
+      label_alt: "<span>{icon}</span> {device_name}"
+      label_no_device: ""
+      label_device_separator: ", "
+      max_length: 20
+      max_length_ellipsis: "..."
+      tooltip: true
+      callbacks:
+        on_left: "exec cmd.exe /c start ms-settings:bluetooth"
+        on_middle: "do_nothing"
+        on_right: "do_nothing"
+
+  volume:
+    type: "yasb.volume.VolumeWidget"
+    options:
+      label: "<span>{icon}</span>"
+      label_alt: "<span>{icon}</span>  {level}"
+      mute_text: "mute"
+      tooltip: true
+      volume_icons:
+        - "\ue74f"
+        - "\ue992"
+        - "\ue993"
+        - "\ue994"
+        - "\ue995"
+      callbacks:
+        on_left: "toggle_mute"
+        on_middle: "exec cmd.exe /c start ms-settings:sound"
+        on_right: "toggle_volume_menu"
+
+  battery:
+    type: "yasb.battery.BatteryWidget"
+    options:
+      label: "{percent}%  <span>{icon}</span>"
+      label_alt: "{time_remaining}  <span>{icon}</span>"
+      status_thresholds:
+        critical: 15
+        low: 30
+        medium: 60
+        high: 90
+      status_icons:
+        icon_charging: "\uebb5"
+        icon_critical: "\ueba1"
+        icon_low: "\ueba3"
+        icon_medium: "\ueba6"
+        icon_high: "\ueba8"
+        icon_full: "\uebaa"
+      charging_options:
+        icon_format: "{charging_icon}"
+        blink_charging_icon: false
+      callbacks:
+        on_left: "exec cmd.exe /c start ms-settings:batterysaver"
+        on_middle: "do_nothing"
+        on_right: "toggle_label"
+
+  clock:
+    type: "yasb.clock.ClockWidget"
+    options:
+      label: "{%a %d %b  %H:%M}"
+      label_alt: "{%d/%m/%Y %H:%M:%S}"
+      timezones: []
+      calendar:
+        blur: false
+        round_corners: true
+        round_corners_type: "normal"
+        border_color: "System"
+        alignment: "right"
+        direction: "down"
+        offset_top: 6
+        offset_left: 0
+        show_years: true
+        show_week_numbers: true
+        show_holidays: true
+        country_code: "IT"
+        holiday_color: "#ff6b6b"
+        extended: false
+      callbacks:
+        on_left: "toggle_calendar"
+        on_middle: "do_nothing"
+        on_right: "toggle_label"
