@@ -46,7 +46,7 @@
 }
 
 .notification-widget {
-  margin-left: 2px;
+  margin-left: 6px;
 }
 
 .terminal-widget {
@@ -59,18 +59,26 @@
 }
 
 .notification-widget .label {
-  padding-left: 4px;
+  padding-left: 0;
+  min-width: 10px;
 }
 
 .bluetooth-widget .icon {
   font-family: "JetBrainsMono Nerd Font", "Segoe Fluent Icons", sans-serif;
   font-size: 14px;
   color: #0082fc;
+  padding-right: 6px;
+}
+
+.bluetooth-widget {
+  padding: 0 6px 0 12px;
 }
 
 .bluetooth-widget .label {
   font-size: 12px;
-  padding-left: 4px;
+  padding-left: 0;
+  padding-right: 0;
+  margin: 0;
 }
 
 .tooltip,
@@ -241,6 +249,11 @@
   color: #30d158;
 }
 
+.battery-widget .label {
+  min-width: 32px;
+  qproperty-alignment: 'AlignRight | AlignVCenter';
+}
+
 .battery-widget .label.status-critical {
   color: #ff453a;
 }
@@ -253,6 +266,15 @@
   font-weight: 600;
   padding-left: 12px;
   padding-right: 6px;
+}
+
+.clock-widget .label {
+  min-width: 114px;
+  qproperty-alignment: AlignCenter;
+}
+
+.clock-widget .label.alt {
+  min-width: 126px;
 }
 
 .clock-popup.calendar {

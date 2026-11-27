@@ -37,7 +37,8 @@ bars:
       center: []
       right:
         - "systray"
-        - "wifi"
+        - "wifi_on"
+        - "wifi_off"
         - "bluetooth"
         - "volume"
         - "battery"
@@ -74,7 +75,7 @@ widgets:
       tooltip_label: "Open PowerShell"
       callbacks:
         on_left: "exec powershell.exe -NoProfile -WindowStyle Hidden -Command Start-Process powershell.exe -WorkingDirectory C:\\Users\\YOUR_USERNAME"
-        on_right: "exec powershell.exe -NoProfile -WindowStyle Hidden -Command Start-Process wt.exe -ArgumentList '-d C:\\Users\\YOUR_USERNAME'"
+        on_right: "do_nothing"
 
   taskbar:
     type: "yasb.taskbar.TaskbarWidget"
@@ -135,11 +136,46 @@ widgets:
         on_middle: "do_nothing"
         on_right: "toggle_label"
 
+  wifi_on:
+    type: "yasb.custom.CustomWidget"
+    options:
+      label: "<span>\ue701</span>"
+      label_alt: "<span>\ue701</span> {data[ssid]}"
+      class_name: "wifi-widget"
+      tooltip: true
+      tooltip_label: "Signal: {data[signal]}\nLink speed: {data[rate]}\nDownload: {data[down]}\nUpload: {data[up]}"
+      exec_options:
+        run_cmd: "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File C:/Users/YOUR_USERNAME/.config/yasb/wifi_state.ps1 on"
+        run_interval: 5000
+        return_format: "json"
+        hide_empty: true
+      callbacks:
+        on_left: "exec cmd.exe /c start ms-settings:network-wifi"
+        on_middle: "do_nothing"
+        on_right: "toggle_label"
+
+  wifi_off:
+    type: "yasb.custom.CustomWidget"
+    options:
+      label: "<span>\udb81\uddaa</span>"
+      class_name: "wifi-widget"
+      tooltip: true
+      tooltip_label: "{data}"
+      exec_options:
+        run_cmd: "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File C:/Users/YOUR_USERNAME/.config/yasb/wifi_state.ps1 off"
+        run_interval: 5000
+        return_format: "string"
+        hide_empty: true
+      callbacks:
+        on_left: "exec cmd.exe /c start ms-settings:network-wifi"
+        on_middle: "do_nothing"
+        on_right: "do_nothing"
+
   bluetooth:
     type: "yasb.bluetooth.BluetoothWidget"
     options:
-      label: "<span>{icon}</span> {device_name}"
-      label_alt: "<span>{icon}</span> {device_name}"
+      label: "<span>{icon}</span>{device_name}"
+      label_alt: "<span>{icon}</span>{device_name}"
       label_no_device: ""
       label_device_separator: ", "
       max_length: 20
