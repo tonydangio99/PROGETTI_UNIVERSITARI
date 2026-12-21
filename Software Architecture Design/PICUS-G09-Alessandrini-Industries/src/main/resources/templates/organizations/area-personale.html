@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PICUS - Area Personale</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/stylesheet.css" th:href="@{/css/stylesheet.css}">
+    <th:block th:replace="~{fragments/picus-chrome :: pwaHead}"></th:block>
+    <script th:replace="~{fragments/picus-chrome :: themeInitScript}"></script>
+</head>
+<body class="dashboard-body">
+
+<div th:replace="~{fragments/picus-chrome :: navbar('area-personale')}"></div>
+
+<main class="req-main">
+    <a th:href="@{/dashboard}" class="banco-detail-back">&larr; Torna alla Dashboard</a>
+
+    <section class="req-card usr-create-card">
+        <div class="usr-create-header">
+            <div class="usr-header-row">
+                <div>
+                    <h1 class="req-title">Area Personale</h1>
+                    <p class="req-privacy-note">
+                        Visualizza e aggiorna i tuoi dati personali e le informazioni di contatto
+                    </p>
+                </div>
+                <span class="cat-tag-pill usr-role-badge" th:text="${profile.roleLabel()}">Ruolo</span>
+            </div>
+        </div>
+
+        <div th:if="${successMessage}" class="cat-alert cat-alert-success" role="status" th:text="${successMessage}"></div>
+        <div th:if="${errorMessage}" class="cat-alert cat-alert-error" role="alert" th:text="${errorMessage}"></div>
+
+        <!-- SEZIONE IMMAGINE PROFILO (ADR-031, US #88) -->
+        <div class="usr-avatar-section">
+            <img th:src="@{/profilo/foto}"
+                 alt="Immagine del profilo"
+                 class="usr-avatar-preview">
+            <div class="usr-avatar-actions">
+                <form th:action="@{/profilo/foto}"
+                      method="post"
+                      enctype="multipart/form-data"
+                      id="avatarUploadForm"
+                      class="usr-avatar-upload-form">
+                    <label for="avatarFileInput" class="usr-avatar-change-link">Cambia la tua immagine di profilo</label>
+                    <input type="file"
+                           id="avatarFileInput"
+                           name="file"
+                           accept="image/png,image/jpeg"
+                           class="usr-avatar-file-input">
+                    <noscript>
+                        <button type="submit" class="usr-avatar-noscript-btn">Carica</button>
+                    </noscript>
+                </form>
+                <form th:if="${profile.hasAvatar()}"
+                      th:action="@{/profilo/foto/rimuovi}"
+                      method="post"
+                      class="usr-avatar-remove-form">
+                    <button type="submit" class="usr-avatar-remove-btn">Rimuovi immagine</button>
+                </form>
+            </div>
+        </div>
+
+        <form th:action="@{/area-personale}" th:object="${personalAreaForm}" method="post" class="usr-form">
+
+            <!-- SEZIONE BANCO -->
+            <div class="usr-subsection" th:if="${profile.role().name() == 'BANCO'}">
+                <h2 class="usr-sub-heading">Dati Account Banco Alimentare</h2>
+                <div class="usr-grid-3">
+                    <div class="cat-field">
+                        <label for="email" class="usr-field-label">Email di accesso <span>*</span></label>
+                        <input type="email" id="email" th:field="*{email}" class="cat-input"
+                               placeholder="Esempio: admin@banco.it" required>
+                        <p class="usr-field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></p>
+                    </div>
+                    <div class="cat-field">
+                        <label class="usr-field-label">Ruolo attivo</label>
+                        <input type="text" class="cat-input usr-input-readonly" th:value="${profile.roleLabel()}" readonly>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEZIONE OPT -->
+            <div class="usr-subsection" th:if="${profile.role().name() == 'OPT'}">
+                <h2 class="usr-sub-heading">Dati Organizzazione Partner Territoriale (OPT)</h2>
+                <div class="usr-grid-3">
+                    <div class="cat-field">
+                        <label for="structureName" class="usr-field-label">Nome Struttura <span>*</span></label>
+                        <input type="text" id="structureName" th:field="*{structureName}" class="cat-input"
+                               placeholder="Esempio: OPT Caritas Diocesana" required>
+                        <p class="usr-field-error" th:if="${#fields.hasErrors('structureName')}" th:errors="*{structureName}"></p>
+                    </div>
+
+                    <div class="cat-field">
+                        <label for="email" class="usr-field-label">Email (Referente) <span>*</span></label>
+                        <input type="email" id="email" th:field="*{email}" class="cat-input"
+                               placeholder="Esempio: referente@opt.it" required>
+                        <p class="usr-field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></p>
+                    </div>
+
+                    <div class="cat-field">
+                        <label for="phone" class="usr-field-label">Numero di telefono</label>
+                        <input type="tel" id="phone" th:field="*{phone}" class="cat-input"
+                               placeholder="Esempio: 333 1234567 (facoltativo)">
+                        <p class="usr-field-error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></p>
+                    </div>
+
+                    <div class="cat-field">
+                        <label for="taxCode" class="usr-field-label">Codice Fiscale / P. IVA del Referente</label>
+                        <input type="text" id="taxCode" th:field="*{taxCode}" class="cat-input usr-mono"
+                               maxlength="16" placeholder="16 Caratteri (CF) o 11 Cifre (P.IVA)">
+                        <p class="usr-field-error" th:if="${#fields.hasErrors('taxCode')}" th:errors="*{taxCode}"></p>
+                    </div>
+
+                    <div class="cat-field">
+                        <label for="municipalityCode" class="usr-field-label">Comune Sede</label>
+                        <select id="municipalityCode" th:field="*{municipalityCode}" class="req-select usr-select-pill">
+                            <option value="">Seleziona comune (facoltativo)</option>
+                            <option th:each="mun : ${municipalities}"
+                                    th:value="${mun.istatCode()}"
+                                    th:text="${mun.name()}">Napoli (NA)</option>
+                        </select>
+                    </div>
+
+                    <div class="cat-field usr-col-span-2">
+                        <label for="address" class="usr-field-label">Indirizzo della Sede</label>
+                        <input type="text" id="address" th:field="*{address}" class="cat-input"
+                               maxlength="255" placeholder="Esempio: via Esempio, 0">
+                        <p class="usr-field-error" th:if="${#fields.hasErrors('address')}" th:errors="*{address}"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEZIONE OPERATORE -->
+            <div class="usr-subsection" th:if="${profile.role().name() == 'OPERATORE'}">
+                <h2 class="usr-sub-heading">Dati Modificabili</h2>
+                <div class="usr-grid-3">
+                    <div class="cat-field">
+                        <label for="firstName" class="usr-field-label">Nome <span>*</span></label>
+                        <input type="text" id="firstName" th:field="*{firstName}" class="cat-input"
+                               placeholder="Esempio: Mario" required>
+                        <p class="usr-field-error" th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}"></p>
+                    </div>
+
+                    <div class="cat-field">
+                        <label for="lastName" class="usr-field-label">Cognome <span>*</span></label>
+                        <input type="text" id="lastName" th:field="*{lastName}" class="cat-input"
+                               placeholder="Esempio: Rossi" required>
+                        <p class="usr-field-error" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}"></p>
+                    </div>
+
+                    <div class="cat-field">
+                        <label for="gender" class="usr-field-label">Sesso <span>*</span></label>
+                        <select id="gender" th:field="*{gender}" class="req-select usr-select-pill" required>
+                            <option value="M">Maschile (M)</option>
+                            <option value="F">Femminile (F)</option>
+                        </select>
+                        <p class="usr-field-error" th:if="${#fields.hasErrors('gender')}" th:errors="*{gender}"></p>
+                    </div>
+
+                    <div class="cat-field">
+                        <label for="email" class="usr-field-label">Email <span>*</span></label>
+                        <input type="email" id="email" th:field="*{email}" class="cat-input"
+                               placeholder="Esempio: nome@dominio.it" required>
+                        <p class="usr-field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></p>
+                    </div>
+
+                    <div class="cat-field">
+                        <label for="phone" class="usr-field-label">Numero di telefono</label>
+                        <input type="tel" id="phone" th:field="*{phone}" class="cat-input"
+                               placeholder="Esempio: 333 1234567 (facoltativo)">
+                        <p class="usr-field-error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></p>
+                    </div>
+
+                    <div class="cat-field usr-col-span-2" th:if="${profile.ibanEditable()}">
+                        <label for="iban" class="usr-field-label">IBAN (Operatore pagato dal Banco) <span>*</span></label>
+                        <input type="text" id="iban" th:field="*{iban}" class="cat-input usr-mono"
+                               maxlength="34" placeholder="IT60X0542811101000000123456" required>
+                        <p class="usr-field-error" th:if="${#fields.hasErrors('iban')}" th:errors="*{iban}"></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="usr-subsection" th:if="${profile.role().name() == 'OPERATORE'}">
+                <h2 class="usr-sub-heading">Dati di Anagrafica (gestiti dal Banco)</h2>
+                <div class="usr-grid-3">
+                    <div class="cat-field">
+                        <label class="usr-field-label">Codice Fiscale (calcolato automaticamente)</label>
+                        <input type="text" class="cat-input usr-mono usr-input-readonly"
+                               th:value="${profile.taxCode() != null and !#strings.isEmpty(profile.taxCode()) ? profile.taxCode() : '—'}" readonly>
+                    </div>
+
+                    <div class="cat-field">
+                        <label class="usr-field-label">Luogo di nascita</label>
+                        <input type="text" class="cat-input usr-input-readonly"
+                               th:value="${profile.birthPlace() != null and !#strings.isEmpty(profile.birthPlace()) ? profile.birthPlace() : '—'}" readonly>
+                    </div>
+
+                    <div class="cat-field">
+                        <label class="usr-field-label">Data di nascita</label>
+                        <input type="text" class="cat-input usr-input-readonly"
+                               th:value="${profile.birthDate() != null ? #temporals.format(profile.birthDate(), 'dd/MM/yyyy') : '—'}" readonly>
+                    </div>
+
+                    <div class="cat-field">
+                        <label class="usr-field-label">Comune</label>
+                        <input type="text" class="cat-input usr-input-readonly"
+                               th:value="${profile.city() != null and !#strings.isEmpty(profile.city()) ? profile.city() : '—'}" readonly>
+                    </div>
+
+                    <div class="cat-field usr-col-span-2">
+                        <label class="usr-field-label">Indirizzo</label>
+                        <input type="text" class="cat-input usr-input-readonly"
+                               th:value="${profile.address() != null and !#strings.isEmpty(profile.address()) ? profile.address() : '—'}" readonly>
+                    </div>
+                </div>
+            </div>
+
+            <div class="req-form-actions usr-form-actions">
+                <a th:href="@{/dashboard}" class="usr-btn-cancel">Annulla</a>
+                <button type="submit" class="req-btn-submit">Salva modifiche</button>
+            </div>
+        </form>
+
+        <!-- SEZIONE CAMBIO PASSWORD (ADR-023) -->
+        <div class="usr-subsection" style="margin-top: 32px; padding-top: 24px; border-top: 1px solid #e5e7eb;">
+            <h2 class="usr-sub-heading" style="margin-bottom: 4px;">Cambio Password</h2>
+            <p class="req-privacy-note" style="margin-bottom: 18px;">
+                La nuova password deve contenere almeno 12 caratteri, includendo almeno un numero e un carattere speciale.
+            </p>
+
+            <div th:if="${passwordSuccessMessage}" class="cat-alert cat-alert-success" role="status" th:text="${passwordSuccessMessage}"></div>
+
+            <form th:action="@{/area-personale/password}" th:object="${changePasswordForm}" method="post" class="usr-form">
+                <div class="usr-grid-3">
+                    <div class="cat-field">
+                        <label for="currentPassword" class="usr-field-label">Password attuale <span>*</span></label>
+                        <input type="password" id="currentPassword" th:field="*{currentPassword}" class="cat-input"
+                               autocomplete="current-password" placeholder="••••••••••••" required>
+                        <p class="usr-field-error" th:if="${#fields.hasErrors('currentPassword')}" th:errors="*{currentPassword}"></p>
+                    </div>
+
+                    <div class="cat-field">
+                        <label for="newPassword" class="usr-field-label">Nuova password <span>*</span></label>
+                        <input type="password" id="newPassword" th:field="*{newPassword}" class="cat-input"
+                               autocomplete="new-password" minlength="12" placeholder="••••••••••••" required>
+                        <p class="usr-field-error" th:if="${#fields.hasErrors('newPassword')}" th:errors="*{newPassword}"></p>
+                    </div>
+
+                    <div class="cat-field">
+                        <label for="confirmPassword" class="usr-field-label">Conferma nuova password <span>*</span></label>
+                        <input type="password" id="confirmPassword" th:field="*{confirmPassword}" class="cat-input"
+                               autocomplete="new-password" minlength="12" placeholder="••••••••••••" required>
+                        <p class="usr-field-error" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}"></p>
+                    </div>
+                </div>
+
+                <div class="req-form-actions usr-form-actions">
+                    <button type="submit" class="req-btn-submit">Cambia password</button>
+                </div>
+            </form>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{fragments/picus-chrome :: footer}"></div>
+<div th:replace="~{fragments/picus-chrome :: userMenuScript}"></div>
+
+<script>
+    (function () {
+        const input = document.getElementById('avatarFileInput');
+        const form = document.getElementById('avatarUploadForm');
+        if (!input || !form) {
+            return;
+        }
+        input.addEventListener('change', function () {
+            if (input.files && input.files.length > 0) {
+                form.submit();
+            }
+        });
+    })();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,6 @@
+Avviso di sicurezza PICUS
+
+L'utente con id [(${actorId})] ha tentato [(${attempts})] volte negli ultimi [(${windowMinutes})] minuti
+di accedere a risorse di altri utenti. Tutti i tentativi sono stati respinti.
+
+Gli avvisi sono consultabili nella pagina Sicurezza del Banco: [(${pageUrl})]

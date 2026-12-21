@@ -1,0 +1,311 @@
+/* PICUS style for the JaCoCo coverage report (index.html and package pages).
+   Loaded after JaCoCo's own report.css: same palette/typography as the app,
+   light by default, dark via prefers-color-scheme or the in-app theme
+   (html[data-theme], set by the inline script in the navbar fragment). */
+:root {
+    color-scheme: light;
+    --page-bg: #e4e6eb;
+    --card-bg: #ffffff;
+    --card-border: #d1d5db;
+    --text: #111827;
+    --muted: #4b5563;
+    --link: #2563eb;
+    --head-bg: #f3f4f6;
+    --nav-bg: #ffffff;
+    --btn-bg: #0b192c;
+    --btn-text: #ffffff;
+    --btn-border: #0b192c;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        color-scheme: dark;
+        --page-bg: #0f172a;
+        --card-bg: #1e293b;
+        --card-border: #334155;
+        --text: #e5e7eb;
+        --muted: #94a3b8;
+        --link: #93c5fd;
+        --head-bg: #243447;
+        --nav-bg: #1e293b;
+        --btn-bg: #1d4ed8;
+        --btn-border: #1d4ed8;
+    }
+}
+
+html[data-theme="light"] {
+    color-scheme: light;
+    --page-bg: #e4e6eb;
+    --card-bg: #ffffff;
+    --card-border: #d1d5db;
+    --text: #111827;
+    --muted: #4b5563;
+    --link: #2563eb;
+    --head-bg: #f3f4f6;
+    --nav-bg: #ffffff;
+    --btn-bg: #0b192c;
+    --btn-text: #ffffff;
+    --btn-border: #0b192c;
+}
+
+html[data-theme="dark"] {
+    color-scheme: dark;
+    --page-bg: #0f172a;
+    --card-bg: #1e293b;
+    --card-border: #334155;
+    --text: #e5e7eb;
+    --muted: #94a3b8;
+    --link: #93c5fd;
+    --head-bg: #243447;
+    --nav-bg: #1e293b;
+    --btn-bg: #1d4ed8;
+    --btn-text: #ffffff;
+    --btn-border: #1d4ed8;
+}
+
+body {
+    margin: 0;
+    background-color: var(--page-bg);
+    color: var(--text);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+/* --- Navbar PICUS (solo brand, nessun hyperlink di navigazione) --- */
+.picus-jacoco-navbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background-color: var(--nav-bg);
+    border-bottom: 1px solid var(--card-border);
+    padding: 12px 32px;
+}
+
+.picus-jacoco-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+}
+
+.picus-jacoco-brand img {
+    height: 28px;
+    width: auto;
+    object-fit: contain;
+}
+
+.picus-jacoco-logo-dark,
+html[data-theme="dark"] .picus-jacoco-logo-light {
+    display: none;
+}
+
+html[data-theme="dark"] .picus-jacoco-logo-dark {
+    display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+    html:not([data-theme="light"]) .picus-jacoco-logo-light { display: none; }
+    html:not([data-theme="light"]) .picus-jacoco-logo-dark { display: block; }
+}
+
+/* --- Contenuto del report allineato alla larghezza delle pagine app --- */
+.breadcrumb {
+    max-width: 1180px;
+    margin: 24px auto 0 auto;
+    padding: 0 28px;
+    box-sizing: border-box;
+    color: var(--muted);
+}
+
+.breadcrumb a {
+    color: var(--link);
+}
+
+body > h1 {
+    max-width: 1180px;
+    margin: 16px auto 0 auto;
+    padding: 0 28px;
+    box-sizing: border-box;
+    color: var(--text);
+    font-size: 28px;
+}
+
+table.coverage {
+    width: min(1180px, calc(100% - 56px));
+    margin: 24px auto;
+    background-color: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 6px;
+    box-shadow: 0 2px 6px rgba(17, 24, 39, 0.05);
+}
+
+table.coverage td {
+    color: var(--text);
+    border-bottom: 1px solid var(--card-border);
+}
+
+table.coverage thead td,
+table.coverage tfoot td {
+    background-color: var(--head-bg);
+    color: var(--text);
+    font-weight: 700;
+}
+
+table.coverage a {
+    color: var(--link);
+}
+
+/* Il footer di credito JaCoCo è sostituito dal footer classico PICUS. */
+body > .footer {
+    display: none;
+}
+
+/* --- Pulsante di ritorno al login, sotto il blocco del report --- */
+.picus-jacoco-back {
+    max-width: 1180px;
+    margin: 0 auto 36px auto;
+    padding: 0 28px;
+    box-sizing: border-box;
+    display: flex;
+}
+
+.picus-jacoco-btn {
+    display: inline-block;
+    background-color: var(--btn-bg);
+    border: 1px solid var(--btn-border);
+    color: var(--btn-text);
+    border-radius: 6px;
+    padding: 10px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.picus-jacoco-btn:hover {
+    opacity: 0.9;
+}
+
+/* --- Footer classico PICUS --- */
+.picus-jacoco-footer {
+    width: 100%;
+    background-color: var(--card-bg);
+    border-top: 1px solid var(--card-border);
+    padding: 26px 40px;
+    box-sizing: border-box;
+}
+
+.picus-jacoco-footer-inner {
+    max-width: 1320px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.3fr) minmax(0, 0.7fr);
+    align-items: start;
+    gap: 32px;
+}
+
+.picus-jacoco-footer-inner > * {
+    min-width: 0;
+}
+
+.picus-jacoco-footer-logo-banco {
+    height: 36px;
+    width: auto;
+    object-fit: contain;
+    margin-bottom: 10px;
+    display: block;
+}
+
+.picus-jacoco-footer-legal {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.55;
+    margin-bottom: 16px;
+}
+
+.picus-jacoco-footer-legal p {
+    margin: 0;
+}
+
+.picus-jacoco-footer-legal a {
+    color: var(--link);
+    text-decoration: underline;
+}
+
+.picus-jacoco-footer-powered {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.picus-jacoco-footer-logo-alessandrini {
+    height: 32px;
+    width: auto;
+    object-fit: contain;
+}
+
+.picus-jacoco-footer-powered-label {
+    display: block;
+    font-size: 9px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #9ca3af;
+}
+
+.picus-jacoco-footer-powered-brand {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.picus-jacoco-footer-powered-brand span {
+    font-weight: 400;
+    color: var(--muted);
+}
+
+.picus-jacoco-footer-col-center {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 4px;
+}
+
+.picus-jacoco-footer-thanks {
+    margin: 0;
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.4;
+}
+
+.picus-jacoco-footer-logo-cariplo {
+    height: 44px;
+    width: auto;
+    object-fit: contain;
+    align-self: flex-start;
+}
+
+.picus-jacoco-footer-col-right {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    padding-top: 8px;
+}
+
+.picus-jacoco-footer-logo-cdo {
+    height: 82px;
+    width: auto;
+    object-fit: contain;
+}
+
+@media (max-width: 820px) {
+    .picus-jacoco-footer-inner {
+        grid-template-columns: 1fr;
+    }
+
+    .picus-jacoco-footer-col-right {
+        justify-content: flex-start;
+    }
+}

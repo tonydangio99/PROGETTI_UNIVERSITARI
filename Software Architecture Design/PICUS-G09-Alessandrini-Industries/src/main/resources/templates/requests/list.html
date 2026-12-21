@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PICUS - Le mie Richieste</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/stylesheet.css" th:href="@{/css/stylesheet.css}">
+    <th:block th:replace="~{fragments/picus-chrome :: pwaHead}"></th:block>
+    <script th:replace="~{fragments/picus-chrome :: themeInitScript}"></script>
+</head>
+<body class="dashboard-body">
+
+<div th:replace="~{fragments/picus-chrome :: navbar('mie-richieste')}"></div>
+
+<main class="req-main">
+    <section class="req-card">
+        <div class="req-list-top">
+            <div>
+                <h1 class="req-title">Le mie Richieste al Banco</h1>
+                <p class="req-subtitle">Stato aggiornato delle richieste inviate dalla tua sede OPT</p>
+            </div>
+            <a th:href="@{/richieste/nuova}" class="req-btn-submit">Nuova Richiesta</a>
+        </div>
+
+        <div th:if="${successMessage}" class="cat-alert cat-alert-success" role="status" th:text="${successMessage}"></div>
+        <div th:if="${errorMessage}" class="cat-alert cat-alert-error" role="alert" th:text="${errorMessage}"></div>
+
+        <div th:if="${#lists.isEmpty(requests)}" class="req-empty-state">
+            Non hai ancora inviato alcuna richiesta al Banco Alimentare.
+        </div>
+
+        <section th:unless="${#lists.isEmpty(requests)}" class="req-list-section">
+            <div class="req-list-header" role="row">
+                <div>Data Invio</div>
+                <div>Misura</div>
+                <div>Beneficiario</div>
+                <div class="req-col-center">Stato</div>
+                <div>Dettagli / Esito</div>
+                <div class="req-col-center">Azioni</div>
+            </div>
+
+            <div class="cat-list-body">
+                <div th:each="req : ${requests}"
+                     class="req-row"
+                     th:classappend="${req.updatedSinceLastVisit()} ? 'req-row-updated'">
+                    <div class="req-cell-date"
+                         th:text="${#temporals.format(req.createdAt(), 'dd/MM/yyyy HH:mm')}">25/11/2026 10:00</div>
+
+                    <div class="req-cell-measure">
+                        <span class="cat-cell-name" th:text="${req.measureName()}">Sostegno psicologico</span>
+                        <span th:if="${req.updatedSinceLastVisit()}"
+                              class="dash-card-pill req-pill-updated">Aggiornata</span>
+                    </div>
+
+                    <div class="req-cell-beneficiary">
+                        <span th:text="${req.beneficiaryType().getLabel()}">Persona singola</span>
+                        <span th:if="${req.householdSize() != null}"
+                              th:text="' (' + ${req.householdSize()} + ' componenti)'"></span>
+                    </div>
+
+                    <div class="req-cell-status" th:switch="${req.status().name()}">
+                        <span th:case="'IN_ATTESA'" class="req-status-pill req-pill-waiting">In attesa</span>
+                        <span th:case="'PROGRAMMATA'" class="req-status-pill req-pill-assigned">Programmata</span>
+                        <span th:case="'RIFIUTATA'" class="req-status-pill req-pill-rejected">Rifiutata</span>
+                        <span th:case="'ANNULLATA'" class="req-status-pill req-pill-cancelled">Annullata</span>
+                        <span th:case="'COMPLETATA'"
+                              th:class="${req.outcome() != null and req.outcome().name() == 'NON_EROGATA'} ? 'req-status-pill req-pill-rejected' : 'req-status-pill req-pill-accepted'"
+                              th:text="${req.outcome() != null and req.outcome().name() == 'NON_EROGATA'} ? 'Non completata' : 'Completata'">Completata</span>
+                    </div>
+
+                    <div class="req-cell-details">
+                        <div th:if="${req.details() != null}" class="req-detail-block">
+                            <div><strong>Dettagli:</strong> <span class="req-detail-notes" th:text="${req.details()}"></span></div>
+                        </div>
+                        <div th:if="${req.status().name() == 'PROGRAMMATA' and req.appointment() != null}" class="req-detail-block">
+                            <div>
+                                <strong>Appuntamento:</strong>
+                                <span th:text="${#temporals.format(req.appointment().date(), 'dd/MM/yyyy')}"></span>
+                                <span th:text="${#temporals.format(req.appointment().startTime(), 'HH:mm')} + ' - ' + ${#temporals.format(req.appointment().endTime(), 'HH:mm')}"></span>
+                                (<span th:text="${req.appointment().modality().getLabel()}"></span>)
+                            </div>
+                            <div th:if="${req.appointment().modality().name() == 'PRESENZA'}">
+                                <strong>Luogo:</strong> <span th:text="${req.appointment().location()}"></span>
+                            </div>
+                            <div th:if="${req.appointment().modality().name() == 'PRESENZA'}">
+                                <strong>Referente:</strong> <span th:text="${req.appointment().contactPerson()}"></span>
+                            </div>
+                            <div th:if="${req.appointment().modality().name() == 'DISTANZA'}">
+                                <strong>Collegamento:</strong> <span th:text="${req.appointment().videoCallLink()}"></span>
+                            </div>
+                            <div th:if="${req.providerPhone() != null}">
+                                <strong>Telefono erogatore:</strong> <span th:text="${req.providerPhone()}"></span>
+                            </div>
+                        </div>
+                        <!-- US#90, ADR-032: avviso generico dopo la rinuncia dell'erogatore, senza nome né motivazione -->
+                        <div th:if="${req.status().name() == 'IN_ATTESA' and req.awaitingReassignment()}" class="req-detail-block">
+                            L'erogatore non può più svolgere l'appuntamento: il Banco Alimentare sta individuando un nuovo erogatore.
+                        </div>
+                        <!-- US#92, ADR-032: esito dell'erogazione, eventuale motivo e misura suggerita (senza l'erogatore) -->
+                        <div th:if="${req.status().name() == 'COMPLETATA' and req.outcome() != null}" class="req-detail-block">
+                            <div><strong>Esito:</strong> <span th:text="${req.outcome().getLabel()}">Erogata</span></div>
+                            <div th:if="${req.outcomeReason() != null}">
+                                <strong>Motivo:</strong> <span th:text="${req.outcomeReason()}">Il beneficiario non si è presentato</span>
+                            </div>
+                            <div th:if="${req.suggestedMeasureId() != null}">
+                                <strong>Misura suggerita:</strong>
+                                <span th:text="${req.suggestedMeasureName() != null} ? ${req.suggestedMeasureName()} : 'Misura non disponibile'">Tutela legale</span>
+                                · <a th:href="@{/richieste/nuova(measureId=${req.suggestedMeasureId()})}">Richiedi questa misura</a>
+                            </div>
+                        </div>
+                        <div th:if="${req.status().name() == 'RIFIUTATA' and req.rejectionReason() != null}"
+                             class="req-detail-rejected">
+                            <strong>Motivazione:</strong> <span th:text="${req.rejectionReason()}"></span>
+                        </div>
+                        <span th:if="${req.details() == null and req.status().name() != 'PROGRAMMATA' and req.status().name() != 'RIFIUTATA' and !req.awaitingReassignment() and req.outcome() == null}"
+                              class="req-muted-dash">—</span>
+                    </div>
+
+                    <div class="req-cell-actions">
+                        <form th:if="${req.status().name() == 'IN_ATTESA' or req.status().name() == 'PROGRAMMATA'}"
+                              th:action="@{/richieste/{id}/annulla(id=${req.id()})}"
+                              method="post"
+                              data-confirm-title="Annullare questa richiesta?"
+                              data-confirm-message="La richiesta passerà allo stato «Annullata» e non potrà più essere assegnata né modificata. Se è presente un appuntamento pianificato, la fascia oraria verrà liberata. L'operazione è definitiva."
+                              data-confirm-cancel-label="Torna indietro"
+                              data-confirm-confirm-label="Sì, annulla la richiesta">
+                            <button type="submit" class="cat-btn-deactivate">Annulla</button>
+                        </form>
+                        <span th:unless="${req.status().name() == 'IN_ATTESA' or req.status().name() == 'PROGRAMMATA'}"
+                              class="req-muted-dash">—</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </section>
+</main>
+
+<div th:replace="~{fragments/picus-chrome :: footer}"></div>
+<th:block th:replace="~{fragments/picus-chrome :: userMenuScript}"></th:block>
+
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PICUS - Rendicontazione trimestrale</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/stylesheet.css" th:href="@{/css/stylesheet.css}">
+    <th:block th:replace="~{fragments/picus-chrome :: pwaHead}"></th:block>
+    <script th:replace="~{fragments/picus-chrome :: themeInitScript}"></script>
+</head>
+<body class="dashboard-body">
+
+<div th:replace="~{fragments/picus-chrome :: navbar('rendicontazione')}"></div>
+
+<main class="comm-main">
+    <section class="comm-card">
+        <div class="comm-header">
+            <h1 class="comm-title">Schede trimestrali ricevute</h1>
+            <p class="comm-subtitle">Verifica le rendicontazioni inviate dagli Operatori, approvale o richiedi una rettifica</p>
+        </div>
+
+        <!-- US#91: filtri per trimestre e per Operatore, riflessi nell'URL -->
+        <form method="get" th:action="@{/banco/rendicontazione}"
+              style="display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-end;margin-bottom:1.25rem;">
+            <div>
+                <label for="periodo" class="rep-label" style="display:block;font-size:.85rem;">Trimestre</label>
+                <select id="periodo" name="periodo" class="comm-input rep-select">
+                    <option value="">Tutti i trimestri</option>
+                    <option th:each="p : ${periods}"
+                            th:value="${p.code()}"
+                            th:text="${p.shortLabel() + ' (' + p.label() + ')'}"
+                            th:selected="${selectedPeriodo == p.code()}">2026 – T4</option>
+                </select>
+            </div>
+            <div>
+                <label for="operatorId" class="rep-label" style="display:block;font-size:.85rem;">Erogatore (Operatore)</label>
+                <select id="operatorId" name="operatorId" class="comm-input rep-select">
+                    <option value="">Tutti gli operatori</option>
+                    <option th:each="op : ${operators}"
+                            th:value="${op.id()}"
+                            th:text="${op.name()}"
+                            th:selected="${selectedOperatorId == op.id().toString()}">Mario Rossi</option>
+                </select>
+            </div>
+            <div style="display:flex;gap:.5rem;">
+                <button type="submit" class="comm-submit-btn">Filtra</button>
+                <a th:if="${!selectedPeriodo.isEmpty() or !selectedOperatorId.isEmpty()}"
+                   th:href="@{/banco/rendicontazione}" class="rep-secondary-btn">Azzera filtri</a>
+            </div>
+        </form>
+
+        <div class="rep-block">
+            <p th:if="${reports.isEmpty()}" class="comm-subtitle">Nessuna scheda inviata per i filtri selezionati</p>
+            <div th:each="r : ${reports}" class="rep-row">
+                <div>
+                    <div class="rep-row-title">
+                        <span th:text="${r.operatorName()}">Mario Rossi</span> ·
+                        <span th:text="${r.periodShortLabel()}">2026 – T4</span>
+                    </div>
+                    <div class="rep-row-meta">
+                        <span class="rep-badge" th:classappend="${'rep-badge-' + r.status().name().toLowerCase()}"
+                              th:text="${r.statusLabel()}">In attesa di valutazione</span>
+                        <span th:if="${r.submittedAt() != null}">
+                            Inviata il <span th:text="${#temporals.format(r.submittedAt(), 'dd/MM/yyyy HH:mm')}"></span>
+                        </span>
+                        · Nuclei: <strong th:text="${r.households()} ?: 0">0</strong>
+                        · Destinatari: <strong th:text="${r.beneficiaries()} ?: 0">0</strong>
+                    </div>
+                    <div class="rep-row-meta" th:if="${r.status().name() == 'RIFIUTATA' and r.rejectionReason() != null}">
+                        Motivazione rifiuto: <span th:text="${r.rejectionReason()}"></span>
+                    </div>
+                </div>
+                <a class="comm-submit-btn rep-link-btn"
+                   th:href="@{/banco/rendicontazione/schede/{id}(id=${r.id()})}">Apri scheda</a>
+            </div>
+        </div>
+    </section>
+
+    <th:block th:replace="~{reporting/export-panel :: exportSection}"></th:block>
+</main>
+
+<div th:replace="~{fragments/picus-chrome :: footer}"></div>
+<th:block th:replace="~{fragments/picus-chrome :: userMenuScript}"></th:block>
+</body>
+</html>

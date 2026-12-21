@@ -1,0 +1,71 @@
+@startuml module-view
+title Module View — PICUS (monolite modulare, aggiornata 16/12/2026)
+
+skinparam componentStyle uml2
+skinparam shadowing false
+skinparam nodesep 70
+skinparam ranksep 110
+
+component "identity\nLogin/Dashboard, IdentityService\nPasswordRecovery, ProfilePhoto\napi: CurrentUserProvider,\nIdentityQueryService, AccountProvisioning,\nPasswordChange, eventi account/reset" as Identity
+component "organizations\nAccountAdministration, CsvImport,\nOrganizationService, PersonalArea\napi: RecipientQueryService,\nAvailabilityReservationService" as Org
+component "catalog\nCatalogService\napi: CatalogQueryService" as Catalog
+component "requests\nRequestService\napi: RequestNotificationQueryService" as Requests
+component "reporting\nQuarterlyReportService, BancoReportingService\nOptQuarterlyReportService, BancoOptReportService\nReportExportService + Worker @Async\napi: Rejected/AwaitingReview NotificationQuery" as Reporting
+component "communications\nCommunicationService\napi: CommunicationNotificationQuery" as Comm
+component "files\nJpaFileStorageService\napi: FileStorageService" as Files
+component "audit\nAuditService (impl. AuditLog,\nREQUIRES_NEW) + SecurityAlertController\napi: AuditLog" as Audit
+component "mail (nel monolite)\nSmtpMailService (default)\nHttpMailService (profilo mail-http)\napi: MailService" as Mail
+component "shared\nEncryptedStringConverter (crypto)" as Shared
+component "mail-service\n(microservizio standalone)" as MailSvc
+
+Identity --> Mail : listener AFTER_COMMIT\n(credenziali, reset password)
+Audit --> Mail : security alert
+Mail --> MailSvc : POST /internal/mail/send\n(solo profilo mail-http)
+
+Org --> Identity : provisioning account,\ncredenziali, cambio password
+Reporting --> Org : RecipientQueryService
+Reporting --> Org : RecipientQueryService
+Requests --> Org : erogatori, slot, prenotazioni
+Comm --> Org : selettori destinatari
+Org --> Catalog : nomi misure
+Comm --> Catalog
+Requests --> Catalog
+Reporting --> Catalog : misure per report OPT
+
+Reporting --> Files : file export generati
+Comm --> Files : allegati
+Identity --> Files : foto profilo
+
+Reporting --> Audit : ACCESS_DENIED, REPORT_EXPORTED
+Comm --> Audit : ACCESS_DENIED
+Requests --> Audit : ACCESS_DENIED
+Reporting --> Audit : ACCESS_DENIED
+
+Org --> Shared : RecipientEntity cifrata
+Reporting --> Shared : QuarterlyReportEntity cifrata
+
+Org --> Comm : NotificationsAdvice\n(campanella navbar)
+Org --> Requests : NotificationsAdvice
+Org --> Reporting : NotificationsAdvice
+
+database "DB PostgreSQL / H2\n(entita JPA dei moduli)" as DB
+Identity --> DB
+Org --> DB
+Catalog --> DB
+Requests --> DB
+Reporting --> DB
+Comm --> DB
+Files --> DB
+Audit --> DB
+
+Reporting --> DB : lettura paginata\nschede APPROVATA (export)
+
+legend bottom
+  Legenda: un box per modulo; dentro, le classi principali e i contratti
+  della sua api pubblica. I livelli web/application/domain/infrastructure
+  interni a ciascun modulo sono omessi (ADR-003): i service accedono al DB
+  tramite i repository del proprio modulo. Le frecce verso
+  CurrentUserProvider/Role, usati trasversalmente, sono omessi per leggibilita.
+endlegend
+
+@enduml

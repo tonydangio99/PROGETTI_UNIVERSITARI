@@ -1,0 +1,10 @@
+Benvenuto nella piattaforma PICUS del Banco Alimentare.
+
+Il tuo account è stato creato con i seguenti dati di accesso:
+- Email: [(${email})]
+- Ruolo: [(${roleLabel})]
+- Password temporanea: [(${temporaryPassword})]
+
+La password temporanea è valida per 72 ore e dovrà essere sostituita al primo accesso.
+
+Accedi alla piattaforma: [(${loginUrl})]

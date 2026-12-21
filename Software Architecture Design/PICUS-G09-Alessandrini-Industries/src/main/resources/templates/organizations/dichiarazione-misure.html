@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PICUS - Dichiarazione Misure</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/stylesheet.css" th:href="@{/css/stylesheet.css}">
+    <th:block th:replace="~{fragments/picus-chrome :: pwaHead}"></th:block>
+    <script th:replace="~{fragments/picus-chrome :: themeInitScript}"></script>
+</head>
+<body class="dashboard-body">
+
+<div th:replace="~{fragments/picus-chrome :: navbar('dichiarazione-opt')}"></div>
+
+<main class="req-main">
+    <a th:href="@{/dashboard}" class="banco-detail-back">&larr; Torna alla Dashboard</a>
+
+    <section class="req-card">
+        <div class="req-list-top">
+            <div>
+                <h1 class="req-title">Dichiarazione Misure</h1>
+                <p class="req-subtitle">Misure offerte</p>
+            </div>
+        </div>
+
+        <div id="misure-offerte">
+            <p class="req-privacy-note" style="margin-bottom: 18px;">
+                Seleziona le misure del catalogo che offri: il Banco ti troverà nella ricerca di OPT e Operatori
+                per queste misure. Se togli una misura, vengono eliminate anche le tue disponibilità libere
+                a calendario per quella misura.
+            </p>
+
+            <div th:if="${measuresSuccessMessage}" class="cat-alert cat-alert-success" role="status" th:text="${measuresSuccessMessage}"></div>
+            <div th:if="${measuresErrorMessage}" class="cat-alert cat-alert-error" role="alert" th:text="${measuresErrorMessage}"></div>
+
+            <form th:action="@{/dichiarazione-misure}" method="post">
+                <p th:if="${#lists.isEmpty(offerableMeasures)}" class="req-privacy-note">
+                    Il catalogo non contiene misure attive.
+                </p>
+                <div class="decl-grid" th:unless="${#lists.isEmpty(offerableMeasures)}">
+                    <label class="decl-measure-option" th:each="measure : ${offerableMeasures}"
+                           th:for="'measure_' + ${measure.id()}">
+                        <input type="checkbox" class="cat-sr-only" name="measureIds"
+                               th:id="'measure_' + ${measure.id()}"
+                               th:value="${measure.id()}"
+                               th:checked="${offeredMeasureIds.contains(measure.id())}">
+                        <span>
+                            <span class="decl-measure-name" th:text="${measure.name()}">Tutela legale</span>
+                            <span class="decl-measure-category" th:text="${measure.category()}">Tutela Diritti e Finanza</span>
+                        </span>
+                    </label>
+                </div>
+                <div class="decl-actions" th:unless="${#lists.isEmpty(offerableMeasures)}">
+                    <button type="submit" class="req-btn-submit">Salva misure offerte</button>
+                </div>
+            </form>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{fragments/picus-chrome :: footer}"></div>
+<th:block th:replace="~{fragments/picus-chrome :: userMenuScript}"></th:block>
+
+</body>
+</html>

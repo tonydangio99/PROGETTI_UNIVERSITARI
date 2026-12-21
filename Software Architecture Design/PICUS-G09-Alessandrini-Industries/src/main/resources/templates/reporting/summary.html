@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PICUS - Riepilogo scheda trimestrale</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/stylesheet.css" th:href="@{/css/stylesheet.css}">
+    <th:block th:replace="~{fragments/picus-chrome :: pwaHead}"></th:block>
+    <script th:replace="~{fragments/picus-chrome :: themeInitScript}"></script>
+</head>
+<body class="dashboard-body">
+
+<div th:replace="~{fragments/picus-chrome :: navbar('schede')}"></div>
+
+<main class="comm-main">
+    <section class="comm-card">
+        <div class="comm-header">
+            <h1 class="comm-title">Riepilogo e invio</h1>
+            <p class="comm-subtitle" th:text="${report.periodLabel()}">Ottobre - Novembre - Dicembre 2026</p>
+        </div>
+
+        <div th:replace="~{reporting/fields :: progress(${report}, 0)}"></div>
+        <div th:replace="~{reporting/fields :: rejection(${report})}"></div>
+        <div th:if="${errorMessage}" class="rep-alert rep-alert-error" role="alert" th:text="${errorMessage}"></div>
+
+        <div th:if="${report.status().name() == 'BOZZA'}" class="rep-alert rep-alert-warning" role="note">
+            Questa scheda potrà essere inviata dal
+            <strong th:text="${#temporals.format(submissionOpens, 'dd/MM/yyyy')}">01/01/2027</strong> al
+            <strong th:text="${#temporals.format(submissionDeadline, 'dd/MM/yyyy')}">15/01/2027</strong>:
+            nei 15 giorni successivi alla fine del trimestre. Nel frattempo puoi continuare a compilarla.
+        </div>
+
+        <div th:if="${!report.missingOrWrong().isEmpty()}" class="rep-alert rep-alert-error" role="alert">
+            <strong>Prima di inviare correggi questi campi:</strong>
+            <ul class="rep-problem-list">
+                <li th:each="p : ${report.missingOrWrong()}">
+                    <a th:href="@{/schede/{id}/sezioni/{n}(id=${report.id()},n=${p.section()})}"
+                       th:text="${sectionTitles[p.section() - 1]}">Sezione</a>:
+                    <span th:text="${p.message()}">messaggio</span>
+                </li>
+            </ul>
+        </div>
+
+        <div th:replace="~{reporting/fields :: readonly(${report})}"></div>
+
+        <form th:action="@{/schede/{id}/invia(id=${report.id()})}" method="post" class="rep-submit-form">
+            <div class="rep-confirm">
+                <input type="checkbox" id="report-confirm" name="conferma" value="true"
+                       th:disabled="${!report.canSubmit()}" class="comm-checkbox-input"
+                       aria-labelledby="report-confirm-text">
+                <label for="report-confirm" class="comm-checkbox-control"></label>
+                <span class="rep-confirm-text" id="report-confirm-text">Confermo che i dati sono corretti</span>
+            </div>
+            <div class="rep-actions">
+                <a class="rep-secondary-btn" th:href="@{/schede/{id}/sezioni/5(id=${report.id()})}">Indietro</a>
+                <button type="submit" class="comm-submit-btn" th:disabled="${!report.canSubmit()}">Invia</button>
+            </div>
+        </form>
+    </section>
+</main>
+
+<div th:replace="~{fragments/picus-chrome :: footer}"></div>
+<th:block th:replace="~{fragments/picus-chrome :: userMenuScript}"></th:block>
+</body>
+</html>

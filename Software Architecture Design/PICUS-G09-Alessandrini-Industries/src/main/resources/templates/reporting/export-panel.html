@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<body>
+<section th:fragment="exportSection" class="comm-card" style="margin-top: 24px;">
+    <div class="comm-header">
+        <h2 class="comm-title" style="font-size: 20px;">Esportazione dati aggregati</h2>
+        <p class="comm-subtitle">
+            Estrae i dati delle schede approvate dal Banco per il caricamento sul portale ministeriale
+            (elaborazione asincrona in background).
+        </p>
+    </div>
+
+    <div th:if="${exportWarning}" class="rep-alert rep-alert-warning" role="status" th:text="${exportWarning}"></div>
+    <div th:if="${exportError}" class="rep-alert rep-alert-error" role="alert" th:text="${exportError}"></div>
+
+    <form method="post" th:action="@{/banco/rendicontazione/export}"
+          style="display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-end;">
+        <div>
+            <label for="export-operatore" class="rep-label" style="display:block;font-size:.85rem;">Operatore</label>
+            <select id="export-operatore" name="operatore" class="comm-input rep-select">
+                <option value="">Tutti gli operatori (tutte le schede approvate)</option>
+                <option th:each="op : ${exportOperators}"
+                        th:value="${op.id()}"
+                        th:text="${op.label()}"
+                        th:selected="${selectedOperatorId != null and selectedOperatorId == op.id().toString()}">Dr. Marco Rossi</option>
+            </select>
+        </div>
+        <div>
+            <label for="export-periodo" class="rep-label" style="display:block;font-size:.85rem;">Trimestre</label>
+            <select id="export-periodo" name="periodo" class="comm-input rep-select" required>
+                <option th:each="p : ${exportPeriods}"
+                        th:value="${p.code()}"
+                        th:text="${p.label()}">2026 – T4</option>
+            </select>
+        </div>
+        <div>
+            <span id="export-formato-label" class="rep-label" style="display:block;font-size:.85rem;">Formato</span>
+            <div class="cal-mode-tabs export-format-tabs" role="group" aria-labelledby="export-formato-label">
+                <th:block th:each="f, i : ${exportFormats}">
+                    <input type="radio" class="cal-mode-radio" name="formato"
+                           th:id="'export-' + ${f.name()}"
+                           th:value="${f.name()}"
+                           th:checked="${i.first}">
+                    <label class="cal-mode-tab" th:for="'export-' + ${f.name()}"
+                           th:text="${f.getLabel()}">CSV (.csv)</label>
+                </th:block>
+            </div>
+        </div>
+        <div>
+            <button type="submit" class="comm-submit-btn">Esporta</button>
+        </div>
+    </form>
+</section>
+</body>
+</html>

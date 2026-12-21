@@ -1,0 +1,85 @@
+flowchart LR
+    subgraph REQ["requests"]
+        subgraph R_WEB["web"]
+            RequesterRequestController["RequesterRequestController<br/>/richieste/** (OPT)<br/>elenco, nuova, annulla"]
+            BancoRequestController["BancoRequestController<br/>/banco/richieste/** (BANCO)<br/>elenco, dettaglio, assegna, rifiuta, annulla"]
+            ProviderAssignmentController["ProviderAssignmentController<br/>/incarichi/** (OPT, OPERATORE)<br/>elenco, accetta, rifiuta"]
+            RequestBadgeAdvice["RequestBadgeAdvice<br/>badge per ruolo (ADR-018)"]
+            RequestForms["NewRequestForm · RejectRequestForm<br/>AcceptAssignmentForm"]
+        end
+
+        subgraph R_APP["application"]
+            RequestService["RequestService<br/>submit, assign, accept, decline,<br/>reject, cancel, count*"]
+            RequestViews["«record»<br/>RequesterRequestView · ProviderAssignmentView<br/>BancoRequestSummaryView · BancoRequestDetailView<br/>AssignmentHistoryItem · ProviderOptionView<br/>SlotOptionView · AppointmentView"]
+            RNotFound["«exception»<br/>NotFoundException (ADR-021)"]
+        end
+
+        subgraph R_DOM["domain"]
+            ServiceRequest["ServiceRequest «aggregate root»<br/>requesterId, measureId, beneficiaryType,<br/>householdSize, details, status, version<br/>assignTo, acceptAssignment, declineAssignment,<br/>reject, cancel, complete (ADR-017)"]
+            Assignment["Assignment<br/>providerId, status, appointment,<br/>proposedAt, respondedAt"]
+            AppointmentDetails["«value object»<br/>AppointmentDetails<br/>data, orario, modalità, luogo / link"]
+            REnums["«enumeration»<br/>RequestStatus · AssignmentStatus<br/>BeneficiaryType · AppointmentModality"]
+            ServiceRequestRepository["«interface»<br/>ServiceRequestRepository"]
+        end
+
+        subgraph R_INF["infrastructure"]
+            JpaServiceRequestRepository["JpaServiceRequestRepository"]
+            SpringDataServiceRequestRepository["«Spring Data»<br/>SpringDataServiceRequestRepository"]
+            SpringDataAssignmentRepository["«Spring Data»<br/>SpringDataAssignmentRepository"]
+            ServiceRequestEntity["«JPA entity»<br/>ServiceRequestEntity<br/>service_requests, @Version"]
+            AssignmentEntity["«JPA entity»<br/>AssignmentEntity<br/>request_assignments"]
+        end
+
+        subgraph R_API["api"]
+            R_EMPTY["(vuoto, ADR-016)"]
+        end
+    end
+
+    subgraph EXT["api di altri moduli"]
+        CatalogQueryService["«interface»<br/>CatalogQueryService<br/>catalog.api"]
+        RecipientQueryService["«interface»<br/>RecipientQueryService<br/>organizations.api"]
+        AvailabilityReservationService["«interface»<br/>AvailabilityReservationService<br/>organizations.api (ADR-020)"]
+        CurrentUserProvider["«interface»<br/>CurrentUserProvider<br/>identity.api"]
+    end
+
+    RequesterRequestController -->|chiama| RequestService
+    BancoRequestController -->|chiama| RequestService
+    ProviderAssignmentController -->|chiama| RequestService
+    RequestBadgeAdvice -->|"chiama (count*)"| RequestService
+    RequesterRequestController -->|usa| RequestForms
+    BancoRequestController -->|usa| RequestForms
+    ProviderAssignmentController -->|usa| RequestForms
+    RequestForms -->|"usa (enum)"| REnums
+
+    RequestService -->|restituisce| RequestViews
+    RequestService -->|lancia| RNotFound
+    RequestService -->|coordina| ServiceRequest
+    RequestService -->|usa| ServiceRequestRepository
+    ServiceRequest -->|"1..*"| Assignment
+    Assignment --> AppointmentDetails
+    ServiceRequest --> REnums
+    Assignment --> REnums
+
+    JpaServiceRequestRepository -.->|implementa| ServiceRequestRepository
+    JpaServiceRequestRepository -->|delega| SpringDataServiceRequestRepository
+    JpaServiceRequestRepository -->|delega| SpringDataAssignmentRepository
+    SpringDataServiceRequestRepository -->|persiste| ServiceRequestEntity
+    SpringDataAssignmentRepository -->|persiste| AssignmentEntity
+    ServiceRequestEntity -->|"1..*"| AssignmentEntity
+
+    RequestService -->|"usa (misura attiva)"| CatalogQueryService
+    RequestService -->|"usa (erogatori, distanze, slot)"| RecipientQueryService
+    RequestService -->|"reserve / release"| AvailabilityReservationService
+    RequestService -->|"usa (utente e ruolo)"| CurrentUserProvider
+    RequestBadgeAdvice -->|"usa (ruolo)"| CurrentUserProvider
+
+    classDef web fill:#DAE8FC,stroke:#6C8EBF,color:#1A3A5F
+    classDef app fill:#FFF2CC,stroke:#D6B656,color:#5C4A0B
+    classDef dom fill:#D5E8D4,stroke:#82B366,color:#27500A
+    classDef inf fill:#FAE3D9,stroke:#D79B6E,color:#712B13
+    classDef api fill:#E1D5E7,stroke:#9673A6,color:#3C3489
+    class RequesterRequestController,BancoRequestController,ProviderAssignmentController,RequestBadgeAdvice,RequestForms web
+    class RequestService,RequestViews,RNotFound app
+    class ServiceRequest,Assignment,AppointmentDetails,REnums,ServiceRequestRepository dom
+    class JpaServiceRequestRepository,SpringDataServiceRequestRepository,SpringDataAssignmentRepository,ServiceRequestEntity,AssignmentEntity inf
+    class R_EMPTY,CatalogQueryService,RecipientQueryService,AvailabilityReservationService,CurrentUserProvider api

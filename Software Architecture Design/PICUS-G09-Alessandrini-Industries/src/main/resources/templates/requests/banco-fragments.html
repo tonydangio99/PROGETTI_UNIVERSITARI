@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Badge dello stato della richiesta lato Banco, usato in banco-list.html e banco-detail.html.
+     "Assegnata" non è uno stato salvato: è IN_ATTESA con un incarico attivo (ADR-018, US#38).
+     "Non completata" (rossa) solo quando l'esito registrato è NON_EROGATA; erogata resta "Completata" verde (US#92). -->
+<span th:fragment="statusBadge(status, assigned, nonErogata)" th:switch="${status}">
+    <span th:case="'IN_ATTESA'" th:class="${assigned} ? 'badge bg-info text-dark' : 'badge bg-warning text-dark'"
+          th:text="${assigned} ? 'Assegnata' : 'In attesa'">In attesa</span>
+    <span th:case="'PROGRAMMATA'" class="badge bg-primary">Programmata</span>
+    <span th:case="'RIFIUTATA'" class="badge bg-danger">Rifiutata</span>
+    <span th:case="'ANNULLATA'" class="badge bg-secondary">Annullata</span>
+    <span th:case="'COMPLETATA'" th:class="${nonErogata} ? 'badge bg-danger' : 'badge bg-success'"
+          th:text="${nonErogata} ? 'Non completata' : 'Completata'">Completata</span>
+</span>
+
+<!-- Versione pill con stile dashboard PICUS usata in banco-list.html -->
+<span th:fragment="picusStatusBadge(status, assigned, nonErogata)" th:switch="${status}">
+    <span th:case="'IN_ATTESA'"
+          th:class="${assigned} ? 'req-status-pill req-pill-assigned' : 'req-status-pill req-pill-waiting'"
+          th:text="${assigned} ? 'Assegnata' : 'In attesa'">In attesa</span>
+    <!-- Programmata è una fase in corso (blu, come Assegnata); Completata è l'esito finale positivo (verde),
+         salvo il caso NON_EROGATA, che diventa "Non completata" rossa -->
+    <span th:case="'PROGRAMMATA'" class="req-status-pill req-pill-assigned">Programmata</span>
+    <span th:case="'RIFIUTATA'" class="req-status-pill req-pill-rejected">Rifiutata</span>
+    <span th:case="'ANNULLATA'" class="req-status-pill req-pill-cancelled">Annullata</span>
+    <span th:case="'COMPLETATA'"
+          th:class="${nonErogata} ? 'req-status-pill req-pill-rejected' : 'req-status-pill req-pill-accepted'"
+          th:text="${nonErogata} ? 'Non completata' : 'Completata'">Completata</span>
+</span>
+</body>
+</html>

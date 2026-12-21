@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PICUS - Calendario Disponibilità</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/stylesheet.css" th:href="@{/css/stylesheet.css}">
+    <th:block th:replace="~{fragments/picus-chrome :: pwaHead}"></th:block>
+    <script th:replace="~{fragments/picus-chrome :: themeInitScript}"></script>
+</head>
+<body class="dashboard-body">
+
+<div th:replace="~{fragments/picus-chrome :: navbar('calendario')}"></div>
+
+<main class="req-main org-main">
+
+    <!-- CARD SUPERIORE: INSERIMENTO NUOVA FASCIA DI DISPONIBILITÀ -->
+    <section class="req-card">
+        <div class="req-list-top">
+            <div>
+                <h1 class="req-title">Calendario Disponibilità</h1>
+                <p class="req-subtitle">Seleziona la misura erogata, le date e le fasce orarie in cui sei disponibile.</p>
+            </div>
+        </div>
+
+        <div th:if="${successMessage}" class="cat-alert cat-alert-success" role="status" th:text="${successMessage}">
+            Disponibilità aggiornata correttamente
+        </div>
+
+        <div th:if="${errorMessage}" class="cat-alert cat-alert-error" role="alert" th:text="${errorMessage}">
+            Errore di validazione
+        </div>
+
+        <form th:action="@{/calendario}" th:object="${availabilityForm}" method="post" class="cal-form">
+            <h2 class="cal-section-heading">Nuova fascia di disponibilità</h2>
+
+            <div class="cal-form-grid">
+                <div class="cal-field">
+                    <label for="measureId" class="org-label">Misura erogata *</label>
+                    <select id="measureId" th:field="*{measureId}" class="req-select cal-select" required>
+                        <option value="">Seleziona una misura</option>
+                        <option th:each="m : ${offeredMeasures}"
+                                th:value="${m.id()}"
+                                th:text="${m.name()}">Sostegno psicologico</option>
+                    </select>
+                    <span class="cal-hint">Specifica per quale misura vale questa disponibilità.</span>
+                </div>
+
+                <div class="cal-field">
+                    <label for="startTime" class="org-label">Ora inizio *</label>
+                    <div class="quarter-picker-wrapper">
+                        <input id="startTime" type="text" th:field="*{startTime}"
+                               class="org-input quarter-picker-input"
+                               placeholder="--:--" autocomplete="off" readonly required>
+                    </div>
+                </div>
+
+                <div class="cal-field">
+                    <label for="endTime" class="org-label">Ora fine *</label>
+                    <div class="quarter-picker-wrapper">
+                        <input id="endTime" type="text" th:field="*{endTime}"
+                               class="org-input quarter-picker-input"
+                               placeholder="--:--" autocomplete="off" readonly required>
+                    </div>
+                </div>
+
+                <div class="cal-field">
+                    <label for="slotDurationMinutes" class="org-label">Suddivisione in slot (opzionale)</label>
+                    <select id="slotDurationMinutes" th:field="*{slotDurationMinutes}" class="req-select cal-select">
+                        <option value="">Fascia unica (nessuna suddivisione)</option>
+                        <option value="30">Intervalli da 30 minuti</option>
+                        <option value="45">Intervalli da 45 minuti</option>
+                        <option value="60">Intervalli da 1 ora (60 min)</option>
+                        <option value="90">Intervalli da 1 ora e 30 min</option>
+                        <option value="120">Intervalli da 2 ore (120 min)</option>
+                    </select>
+                    <span class="cal-hint">Es. 08:30 - 15:30 con intervalli da 1 ora genera 7 slot.</span>
+                </div>
+            </div>
+
+            <hr class="cal-divider">
+
+            <!-- Selettore modalità: Giorno singolo vs Più giorni della settimana -->
+            <div class="cal-mode-row">
+                <span class="org-label">Quando sei disponibile? *</span>
+                <div class="cal-mode-tabs" role="group" aria-label="Modalità selezione giorni">
+                    <input type="radio" class="cal-mode-radio" name="dateSelectionMode" id="modeSingleDay" autocomplete="off" checked>
+                    <label class="cal-mode-tab" for="modeSingleDay">Giorno singolo</label>
+
+                    <input type="radio" class="cal-mode-radio" name="dateSelectionMode" id="modeMultiDay" autocomplete="off">
+                    <label class="cal-mode-tab" for="modeMultiDay">Più giorni della settimana</label>
+                </div>
+            </div>
+
+            <!-- PANNELLO 1: Giorno singolo -->
+            <div id="singleDayPanel" class="cal-panel">
+                <div class="cal-single-grid">
+                    <div class="cal-field">
+                        <label class="org-label" for="datePickerTriggerSingle">Data specifica *</label>
+                        <div class="picus-datepicker-wrapper" data-picus-dp="date">
+                            <button type="button" class="picus-datepicker-trigger" id="datePickerTriggerSingle"
+                                    aria-haspopup="dialog" aria-expanded="false" aria-label="Seleziona data specifica">
+                                <svg class="picus-datepicker-trigger-icon" width="15" height="15" viewBox="0 0 24 24"
+                                     fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                     stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                                    <line x1="16" y1="2" x2="16" y2="6"/>
+                                    <line x1="8" y1="2" x2="8" y2="6"/>
+                                    <line x1="3" y1="10" x2="21" y2="10"/>
+                                </svg>
+                                <span class="picus-datepicker-trigger-text placeholder">gg/mm/aaaa</span>
+                            </button>
+                            <div class="picus-datepicker-panel" role="dialog" aria-label="Calendario data specifica" aria-modal="true">
+                                <div class="picus-dp-header">
+                                    <button type="button" class="picus-dp-nav-btn" data-dp-action="prev-year" title="Anno precedente">&#171;</button>
+                                    <button type="button" class="picus-dp-nav-btn" data-dp-action="prev-month" title="Mese precedente">&#8249;</button>
+                                    <span class="picus-dp-month-label">&#8212;</span>
+                                    <button type="button" class="picus-dp-nav-btn" data-dp-action="next-month" title="Mese successivo">&#8250;</button>
+                                    <button type="button" class="picus-dp-nav-btn" data-dp-action="next-year" title="Anno successivo">&#187;</button>
+                                </div>
+                                <div class="picus-dp-grid"></div>
+                                <div class="picus-dp-footer">
+                                    <button type="button" class="picus-dp-today-btn" data-dp-action="today">Oggi</button>
+                                    <button type="button" class="picus-dp-clear-btn" data-dp-action="clear">Cancella</button>
+                                </div>
+                            </div>
+                            <input type="hidden" id="date" th:field="*{date}">
+                        </div>
+                    </div>
+                    <p class="cal-hint cal-hint--inline">
+                        La fascia oraria verrà registrata esclusivamente per il giorno indicato.
+                    </p>
+                </div>
+            </div>
+
+            <!-- PANNELLO 2: Più giorni della settimana -->
+            <div id="multiDayPanel" class="cal-panel" hidden>
+                <div class="cal-multi-grid">
+                    <div class="cal-day-box">
+                        <label class="org-label">Giorni della settimana (selezione multipla) *</label>
+                        <div class="cal-day-chain" id="dayChain">
+                            <div class="cal-day-chain-track" aria-hidden="true"></div>
+                            <label th:each="day : ${weekDays}"
+                                   class="cal-day-node"
+                                   th:for="'day_' + ${day.name()}">
+                                <input class="cal-day-hidden weekday-checkbox" type="checkbox"
+                                       th:id="'day_' + ${day.name()}"
+                                       th:field="*{daysOfWeek}"
+                                       th:value="${day.name()}">
+                                <span class="cal-day-circle" aria-hidden="true"></span>
+                                <span class="cal-day-label"
+                                      th:text="${#strings.replace(#strings.toUpperCase(day.getDisplayName(T(java.time.format.TextStyle).SHORT, T(java.util.Locale).ITALIAN)), '.', '')}">
+                                    LUN
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="cal-field">
+                        <label class="org-label" for="datePickerTriggerStart">Dal *</label>
+                        <div class="picus-datepicker-wrapper" data-picus-dp="rangeStart">
+                            <button type="button" class="picus-datepicker-trigger" id="datePickerTriggerStart"
+                                    aria-haspopup="dialog" aria-expanded="false" aria-label="Seleziona data inizio periodo">
+                                <svg class="picus-datepicker-trigger-icon" width="15" height="15" viewBox="0 0 24 24"
+                                     fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                     stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                                    <line x1="16" y1="2" x2="16" y2="6"/>
+                                    <line x1="8" y1="2" x2="8" y2="6"/>
+                                    <line x1="3" y1="10" x2="21" y2="10"/>
+                                </svg>
+                                <span class="picus-datepicker-trigger-text placeholder">gg/mm/aaaa</span>
+                            </button>
+                            <div class="picus-datepicker-panel" role="dialog" aria-label="Calendario data iniziale" aria-modal="true">
+                                <div class="picus-dp-header">
+                                    <button type="button" class="picus-dp-nav-btn" data-dp-action="prev-year" title="Anno precedente">&#171;</button>
+                                    <button type="button" class="picus-dp-nav-btn" data-dp-action="prev-month" title="Mese precedente">&#8249;</button>
+                                    <span class="picus-dp-month-label">&#8212;</span>
+                                    <button type="button" class="picus-dp-nav-btn" data-dp-action="next-month" title="Mese successivo">&#8250;</button>
+                                    <button type="button" class="picus-dp-nav-btn" data-dp-action="next-year" title="Anno successivo">&#187;</button>
+                                </div>
+                                <div class="picus-dp-grid"></div>
+                                <div class="picus-dp-footer">
+                                    <button type="button" class="picus-dp-today-btn" data-dp-action="today">Oggi</button>
+                                    <button type="button" class="picus-dp-clear-btn" data-dp-action="clear">Cancella</button>
+                                </div>
+                            </div>
+                            <input type="hidden" id="rangeStart" th:field="*{rangeStart}">
+                        </div>
+                    </div>
+
+                    <div class="cal-field">
+                        <label class="org-label" for="datePickerTriggerEnd">Al *</label>
+                        <div class="picus-datepicker-wrapper" data-picus-dp="rangeEnd">
+                            <button type="button" class="picus-datepicker-trigger" id="datePickerTriggerEnd"
+                                    aria-haspopup="dialog" aria-expanded="false" aria-label="Seleziona data fine periodo">
+                                <svg class="picus-datepicker-trigger-icon" width="15" height="15" viewBox="0 0 24 24"
+                                     fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                     stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                                    <line x1="16" y1="2" x2="16" y2="6"/>
+                                    <line x1="8" y1="2" x2="8" y2="6"/>
+                                    <line x1="3" y1="10" x2="21" y2="10"/>
+                                </svg>
+                                <span class="picus-datepicker-trigger-text placeholder">gg/mm/aaaa</span>
+                            </button>
+                            <div class="picus-datepicker-panel" role="dialog" aria-label="Calendario data finale" aria-modal="true">
+                                <div class="picus-dp-header">
+                                    <button type="button" class="picus-dp-nav-btn" data-dp-action="prev-year" title="Anno precedente">&#171;</button>
+                                    <button type="button" class="picus-dp-nav-btn" data-dp-action="prev-month" title="Mese precedente">&#8249;</button>
+                                    <span class="picus-dp-month-label">&#8212;</span>
+                                    <button type="button" class="picus-dp-nav-btn" data-dp-action="next-month" title="Mese successivo">&#8250;</button>
+                                    <button type="button" class="picus-dp-nav-btn" data-dp-action="next-year" title="Anno successivo">&#187;</button>
+                                </div>
+                                <div class="picus-dp-grid"></div>
+                                <div class="picus-dp-footer">
+                                    <button type="button" class="picus-dp-today-btn" data-dp-action="today">Oggi</button>
+                                    <button type="button" class="picus-dp-clear-btn" data-dp-action="clear">Cancella</button>
+                                </div>
+                            </div>
+                            <input type="hidden" id="rangeEnd" th:field="*{rangeEnd}">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="cal-form-actions">
+                <button type="submit" class="req-btn-submit">Salva</button>
+            </div>
+        </form>
+    </section>
+
+    <!-- CARD INFERIORE: ELENCO DISPONIBILITÀ REGISTRATE -->
+    <section class="req-card">
+        <div class="req-list-top">
+            <div>
+                <h2 class="org-results-title">Disponibilità registrate a calendario</h2>
+                <p class="req-subtitle">Elenco delle fasce orarie salvate e relativo stato di prenotazione</p>
+            </div>
+            <span class="req-status-pill req-pill-assigned"
+                  th:text="${#lists.size(availabilities)} + ' fasce'">0 fasce</span>
+        </div>
+
+        <div th:if="${#lists.isEmpty(availabilities)}" class="req-empty-state">
+            Nessuna fascia oraria registrata. Inserisci una disponibilità utilizzando il modulo qui sopra.
+        </div>
+
+        <section th:unless="${#lists.isEmpty(availabilities)}" class="req-list-section">
+            <div class="req-list-header cal-list-header" role="row">
+                <div>Data</div>
+                <div>Giorno</div>
+                <div>Misura</div>
+                <div class="req-col-center">Fascia Oraria</div>
+                <div class="req-col-center">Stato</div>
+                <div class="req-col-center">Azioni</div>
+            </div>
+
+            <div class="cat-list-body">
+                <div th:each="slot : ${availabilities}" class="req-row cal-row">
+                    <div class="cat-cell-name cal-cell-date"
+                         th:text="${#temporals.format(slot.date(), 'dd/MM/yyyy')}">15/11/2026</div>
+
+                    <div class="req-cell-beneficiary"
+                         th:text="${#strings.capitalize(slot.date().getDayOfWeek().getDisplayName(T(java.time.format.TextStyle).FULL, T(java.util.Locale).ITALIAN))}">
+                        Domenica
+                    </div>
+
+                    <div>
+                        <span class="cat-category-pill"
+                              th:text="${slot.measureName()}">Sostegno psicologico</span>
+                    </div>
+
+                    <div class="req-cell-status">
+                        <span class="req-status-pill req-pill-completed"
+                              th:text="${#temporals.format(slot.startTime(), 'HH:mm')} + ' - ' + ${#temporals.format(slot.endTime(), 'HH:mm')}">
+                            14:00 - 18:00
+                        </span>
+                    </div>
+
+                    <div class="req-cell-status">
+                        <span th:if="${!slot.booked()}" class="req-status-pill req-pill-accepted">Idoneo all'assegnazione</span>
+                        <span th:if="${slot.booked()}" class="req-status-pill req-pill-rejected">Già assegnato</span>
+                    </div>
+
+                    <div class="req-cell-actions">
+                        <form th:if="${!slot.booked()}"
+                              th:action="@{/calendario/{id}/delete(id=${slot.id()})}"
+                              method="post"
+                              data-confirm-title="Rimuovere questa fascia di disponibilità?"
+                              data-confirm-message="Questa azione non può essere annullata. La fascia oraria verrà eliminata dal tuo calendario.">
+                            <button type="submit" class="cat-btn-deactivate">Rimuovi</button>
+                        </form>
+                        <span th:if="${slot.booked()}" class="req-muted-dash">Non eliminabile</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </section>
+
+</main>
+
+<div th:replace="~{fragments/picus-chrome :: footer}"></div>
+<th:block th:replace="~{fragments/picus-chrome :: userMenuScript}"></th:block>
+
+<script>
+    (function () {
+        'use strict';
+
+        /* =============================================
+           1. PICUS CUSTOM DATE PICKERS
+           ============================================= */
+        const MONTHS_IT = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno',
+                           'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
+        const DAYS_IT   = ['Lu', 'Ma', 'Me', 'Gi', 'Ve', 'Sa', 'Do'];
+
+        const dpInstances = {};
+
+        function closeAllDatePickers(exceptWrapper) {
+            document.querySelectorAll('.picus-datepicker-wrapper').forEach(w => {
+                if (w === exceptWrapper) return;
+                const p = w.querySelector('.picus-datepicker-panel');
+                const t = w.querySelector('.picus-datepicker-trigger');
+                if (p) p.classList.remove('open');
+                if (t) t.setAttribute('aria-expanded', 'false');
+            });
+        }
+
+        function initDatePicker(wrapper) {
+            const key      = wrapper.getAttribute('data-picus-dp');
+            const trigger  = wrapper.querySelector('.picus-datepicker-trigger');
+            const panel    = wrapper.querySelector('.picus-datepicker-panel');
+            const display  = wrapper.querySelector('.picus-datepicker-trigger-text');
+            const hiddenIn = wrapper.querySelector('input[type="hidden"]');
+            const monthLbl = wrapper.querySelector('.picus-dp-month-label');
+            const grid     = wrapper.querySelector('.picus-dp-grid');
+
+            let selectedDate = null;
+            if (hiddenIn && hiddenIn.value) {
+                const parts = hiddenIn.value.split('-');
+                if (parts.length === 3) {
+                    selectedDate = new Date(+parts[0], +parts[1] - 1, +parts[2]);
+                }
+            }
+
+            const today = new Date();
+            const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+            let viewYear  = selectedDate ? selectedDate.getFullYear() : todayStart.getFullYear();
+            let viewMonth = selectedDate ? selectedDate.getMonth()    : todayStart.getMonth();
+
+            function pad2(n) { return String(n).padStart(2, '0'); }
+            function formatDisplay(d) { return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`; }
+            function formatHidden(d)  { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+
+            function updateTrigger() {
+                if (selectedDate) {
+                    display.textContent = formatDisplay(selectedDate);
+                    display.classList.remove('placeholder');
+                } else {
+                    display.textContent = 'gg/mm/aaaa';
+                    display.classList.add('placeholder');
+                }
+                hiddenIn.value = selectedDate ? formatHidden(selectedDate) : '';
+            }
+
+            function renderGrid() {
+                monthLbl.textContent = `${MONTHS_IT[viewMonth]} ${viewYear}`;
+                grid.innerHTML = '';
+
+                DAYS_IT.forEach(d => {
+                    const cell = document.createElement('div');
+                    cell.className = 'picus-dp-weekday';
+                    cell.textContent = d;
+                    grid.appendChild(cell);
+                });
+
+                const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+                const startOffset = (firstDay === 0) ? 6 : firstDay - 1;
+                const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+                const prevMonthDays = new Date(viewYear, viewMonth, 0).getDate();
+
+                for (let i = startOffset - 1; i >= 0; i--) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'picus-dp-day other-month';
+                    btn.textContent = prevMonthDays - i;
+                    btn.disabled = true;
+                    grid.appendChild(btn);
+                }
+
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'picus-dp-day';
+                    btn.textContent = d;
+
+                    const cellDate = new Date(viewYear, viewMonth, d);
+                    const isPast = cellDate < todayStart;
+                    const isToday = (d === todayStart.getDate() && viewMonth === todayStart.getMonth() && viewYear === todayStart.getFullYear());
+                    const isSelected = selectedDate &&
+                        (d === selectedDate.getDate() && viewMonth === selectedDate.getMonth() && viewYear === selectedDate.getFullYear());
+
+                    if (isPast) {
+                        btn.classList.add('other-month');
+                        btn.disabled = true;
+                    } else {
+                        if (isSelected) btn.classList.add('selected');
+                        else if (isToday) btn.classList.add('today');
+
+                        btn.addEventListener('click', function (e) {
+                            e.stopPropagation();
+                            selectedDate = new Date(viewYear, viewMonth, d);
+                            updateTrigger();
+                            closePanel();
+                            renderGrid();
+                        });
+                    }
+                    grid.appendChild(btn);
+                }
+
+                const totalCells = startOffset + daysInMonth;
+                const trailing = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
+                for (let d = 1; d <= trailing; d++) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'picus-dp-day other-month';
+                    btn.textContent = d;
+                    btn.disabled = true;
+                    grid.appendChild(btn);
+                }
+            }
+
+            function openPanel() {
+                closeAllDatePickers(wrapper);
+                closeActivePopover();
+                panel.classList.add('open');
+                trigger.setAttribute('aria-expanded', 'true');
+            }
+
+            function closePanel() {
+                panel.classList.remove('open');
+                trigger.setAttribute('aria-expanded', 'false');
+            }
+
+            trigger.addEventListener('click', function (e) {
+                e.stopPropagation();
+                if (panel.classList.contains('open')) closePanel();
+                else openPanel();
+            });
+
+            panel.addEventListener('click', e => e.stopPropagation());
+
+            panel.querySelector('[data-dp-action="prev-month"]').addEventListener('click', function (e) {
+                e.stopPropagation();
+                viewMonth--;
+                if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+                renderGrid();
+            });
+            panel.querySelector('[data-dp-action="next-month"]').addEventListener('click', function (e) {
+                e.stopPropagation();
+                viewMonth++;
+                if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+                renderGrid();
+            });
+            panel.querySelector('[data-dp-action="prev-year"]').addEventListener('click', function (e) {
+                e.stopPropagation();
+                viewYear--;
+                renderGrid();
+            });
+            panel.querySelector('[data-dp-action="next-year"]').addEventListener('click', function (e) {
+                e.stopPropagation();
+                viewYear++;
+                renderGrid();
+            });
+            panel.querySelector('[data-dp-action="today"]').addEventListener('click', function (e) {
+                e.stopPropagation();
+                selectedDate = new Date(todayStart.getFullYear(), todayStart.getMonth(), todayStart.getDate());
+                viewYear  = selectedDate.getFullYear();
+                viewMonth = selectedDate.getMonth();
+                updateTrigger();
+                closePanel();
+                renderGrid();
+            });
+            panel.querySelector('[data-dp-action="clear"]').addEventListener('click', function (e) {
+                e.stopPropagation();
+                selectedDate = null;
+                viewYear  = todayStart.getFullYear();
+                viewMonth = todayStart.getMonth();
+                updateTrigger();
+                closePanel();
+                renderGrid();
+            });
+
+            updateTrigger();
+            renderGrid();
+
+            dpInstances[key] = {
+                clear: function () {
+                    selectedDate = null;
+                    viewYear  = todayStart.getFullYear();
+                    viewMonth = todayStart.getMonth();
+                    updateTrigger();
+                    closePanel();
+                    renderGrid();
+                }
+            };
+        }
+
+        /* =============================================
+           2. QUARTER-HOUR PICKER (Ora inizio / Ora fine)
+           ============================================= */
+        const MINUTES = ['00', '15', '30', '45'];
+        let activePopover = null;
+
+        function closeActivePopover() {
+            if (activePopover) {
+                activePopover.remove();
+                activePopover = null;
+            }
+        }
+
+        function initQuarterPicker(input) {
+            input.addEventListener('click', function (e) {
+                e.stopPropagation();
+                closeAllDatePickers(null);
+                if (activePopover && activePopover.dataset.forInput === input.id) {
+                    closeActivePopover();
+                    return;
+                }
+                closeActivePopover();
+
+                const now = new Date();
+                const defaultHour = String(now.getHours()).padStart(2, '0');
+                const parts = (input.value || '').split(':');
+                let selectedHour = parts.length === 2 ? parts[0] : null;
+                let selectedMinute = parts.length === 2 ? parts[1] : null;
+
+                const popover = document.createElement('div');
+                popover.className = 'quarter-picker-popover';
+                popover.dataset.forInput = input.id;
+                popover.addEventListener('click', ev => ev.stopPropagation());
+
+                popover.innerHTML = `
+                    <div class="quarter-picker-header">
+                        <div>Ore</div>
+                        <div>Minuti</div>
+                    </div>
+                    <div class="quarter-picker-cols">
+                        <div class="quarter-picker-col" data-col="hours"></div>
+                        <div class="quarter-picker-col" data-col="minutes"></div>
+                    </div>
+                    <div class="quarter-picker-footer">
+                        <button type="button" class="quarter-picker-clear">Cancella</button>
+                    </div>
+                `;
+
+                const hoursCol = popover.querySelector('[data-col="hours"]');
+                const minutesCol = popover.querySelector('[data-col="minutes"]');
+                const clearBtn = popover.querySelector('.quarter-picker-clear');
+
+                function updateInputValue(closeAfter) {
+                    const h = selectedHour || defaultHour;
+                    const m = selectedMinute || '00';
+                    selectedHour = h;
+                    selectedMinute = m;
+                    input.value = `${h}:${m}`;
+                    hoursCol.querySelectorAll('.quarter-picker-item').forEach(b =>
+                        b.classList.toggle('active', b.dataset.val === h));
+                    minutesCol.querySelectorAll('.quarter-picker-item').forEach(b =>
+                        b.classList.toggle('active', b.dataset.val === m));
+                    if (closeAfter) {
+                        closeActivePopover();
+                    }
+                }
+
+                clearBtn.addEventListener('click', function () {
+                    input.value = '';
+                    closeActivePopover();
+                });
+
+                for (let h = 0; h < 24; h++) {
+                    const label = String(h).padStart(2, '0');
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'quarter-picker-item';
+                    btn.dataset.val = label;
+                    btn.textContent = label;
+                    if (selectedHour === label) {
+                        btn.classList.add('active');
+                    }
+                    btn.addEventListener('click', () => {
+                        selectedHour = label;
+                        updateInputValue(false);
+                    });
+                    hoursCol.appendChild(btn);
+                }
+
+                MINUTES.forEach(min => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'quarter-picker-item';
+                    btn.dataset.val = min;
+                    btn.textContent = min;
+                    if (selectedMinute === min) {
+                        btn.classList.add('active');
+                    }
+                    btn.addEventListener('click', () => {
+                        selectedMinute = min;
+                        updateInputValue(true);
+                    });
+                    minutesCol.appendChild(btn);
+                });
+
+                input.parentElement.appendChild(popover);
+                activePopover = popover;
+
+                const focusHour = selectedHour || defaultHour;
+                const targetBtn = hoursCol.querySelector(`[data-val="${focusHour}"]`);
+                if (targetBtn) {
+                    hoursCol.scrollTop = Math.max(0, targetBtn.offsetTop - 70);
+                }
+            });
+        }
+
+        document.querySelectorAll('.picus-datepicker-wrapper').forEach(initDatePicker);
+        document.querySelectorAll('.quarter-picker-input').forEach(initQuarterPicker);
+
+        document.addEventListener('click', function () {
+            closeAllDatePickers(null);
+            closeActivePopover();
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                closeAllDatePickers(null);
+                closeActivePopover();
+            }
+        });
+
+        /* =============================================
+           3. MODALITÀ GIORNO SINGOLO vs PIÙ GIORNI + DAY-CHAIN
+           ============================================= */
+        const modeSingle = document.getElementById('modeSingleDay');
+        const modeMulti = document.getElementById('modeMultiDay');
+        const singlePanel = document.getElementById('singleDayPanel');
+        const multiPanel = document.getElementById('multiDayPanel');
+        const weekdayCheckboxes = document.querySelectorAll('.weekday-checkbox');
+
+        function syncDayChain() {
+            document.querySelectorAll('.cal-day-node').forEach(node => {
+                const cb = node.querySelector('.weekday-checkbox');
+                node.classList.toggle('cal-day-node--active', Boolean(cb && cb.checked));
+            });
+        }
+
+        weekdayCheckboxes.forEach(cb => {
+            cb.addEventListener('change', syncDayChain);
+        });
+        syncDayChain();
+
+        function applyDateMode(isMulti, clearOther) {
+            if (isMulti) {
+                modeMulti.checked = true;
+                singlePanel.hidden = true;
+                multiPanel.hidden = false;
+                if (clearOther && dpInstances.date) {
+                    dpInstances.date.clear();
+                }
+            } else {
+                modeSingle.checked = true;
+                multiPanel.hidden = true;
+                singlePanel.hidden = false;
+                if (clearOther) {
+                    weekdayCheckboxes.forEach(cb => cb.checked = false);
+                    syncDayChain();
+                    if (dpInstances.rangeStart) dpInstances.rangeStart.clear();
+                    if (dpInstances.rangeEnd) dpInstances.rangeEnd.clear();
+                }
+            }
+        }
+
+        modeSingle.addEventListener('change', () => applyDateMode(false, true));
+        modeMulti.addEventListener('change', () => applyDateMode(true, true));
+
+        const hasMultiValues = Array.from(weekdayCheckboxes).some(cb => cb.checked)
+            || Boolean(document.getElementById('rangeStart').value)
+            || Boolean(document.getElementById('rangeEnd').value);
+        applyDateMode(hasMultiValues, false);
+    })();
+</script>
+
+</body>
+</html>

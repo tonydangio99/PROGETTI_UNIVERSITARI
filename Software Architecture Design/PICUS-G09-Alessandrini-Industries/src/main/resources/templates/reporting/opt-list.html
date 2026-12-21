@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PICUS - Report trimestrali OPT</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/stylesheet.css" th:href="@{/css/stylesheet.css}">
+    <th:block th:replace="~{fragments/picus-chrome :: pwaHead}"></th:block>
+    <script th:replace="~{fragments/picus-chrome :: themeInitScript}"></script>
+</head>
+<body class="dashboard-body">
+
+<div th:replace="~{fragments/picus-chrome :: navbar('report')}"></div>
+
+<main class="comm-main">
+    <section class="comm-card">
+        <div class="comm-header">
+            <h1 class="comm-title">Report trimestrali</h1>
+            <p class="comm-subtitle">Riporta al Banco Alimentare il numero di persone assistite per ciascuna misura erogata nel trimestre</p>
+        </div>
+
+        <div th:if="${successMessage}" class="comm-alert-success" role="status" th:text="${successMessage}"></div>
+        <div th:if="${errorMessage}" class="rep-alert rep-alert-error" role="alert" th:text="${errorMessage}"></div>
+
+        <div th:if="${!periodsToStart.isEmpty()}" class="rep-block">
+            <h2 class="rep-block-title">Da compilare</h2>
+            <div th:each="p : ${periodsToStart}" class="rep-row">
+                <div>
+                    <div class="rep-row-title" th:text="${p.label()}">Ottobre - Novembre - Dicembre 2026</div>
+                    <div class="rep-row-meta">Da inviare entro il <span th:text="${#temporals.format(p.deadline(), 'dd/MM/yyyy')}">15/01/2027</span></div>
+                </div>
+                <form th:action="@{/opt/report-trimestrali/nuova(periodo=${p.code()})}" method="post">
+                    <button type="submit" class="comm-submit-btn">Compila</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="rep-block">
+            <h2 class="rep-block-title">I miei report</h2>
+
+            <p th:if="${reports.isEmpty()}" class="comm-subtitle">
+                Nessun report trimestrale presente
+            </p>
+
+            <div th:each="r : ${reports}" class="rep-row">
+                <div>
+                    <div class="rep-row-title">
+                        <span th:text="${r.periodShortLabel()}">2026 – T4</span>
+                        <span class="comm-subtitle rep-row-period"
+                              th:text="'(' + ${r.periodLabel()} + ')'">(Ottobre - Novembre - Dicembre 2026)</span>
+                    </div>
+                    <div class="rep-row-meta">
+                        <span class="rep-badge" th:classappend="${'rep-badge-' + r.status().name().toLowerCase()}"
+                              th:text="${r.statusLabel()}">Bozza</span>
+                        <span th:if="${r.submittedAt() != null}">
+                            Inviato il <span th:text="${#temporals.format(r.submittedAt(), 'dd/MM/yyyy HH:mm')}"></span>
+                        </span>
+                        <span th:if="${r.submittedAt() == null}">
+                            Ultimo salvataggio <span th:text="${#temporals.format(r.updatedAt(), 'dd/MM/yyyy HH:mm')}"></span>
+                        </span>
+                        <span th:if="${r.totalBeneficiaries() != null}">
+                            · Totale assistiti: <strong th:text="${r.totalBeneficiaries()}">0</strong>
+                        </span>
+                    </div>
+                </div>
+                <a th:if="${r.status().name() == 'BOZZA' and r.editable()}" class="comm-submit-btn rep-link-btn"
+                   th:href="@{/opt/report-trimestrali/{id}(id=${r.id()})}">Riprendi</a>
+                <a th:if="${r.status().name() == 'INVIATA' and r.editable()}" class="rep-secondary-btn"
+                   th:href="@{/opt/report-trimestrali/{id}(id=${r.id()})}">Visualizza o aggiorna</a>
+                <!--/* Past the 7-day window (ADR-034) the report can only be viewed, whatever its status. */-->
+                <a th:if="${!r.editable()}" class="rep-secondary-btn"
+                   th:href="@{/opt/report-trimestrali/{id}(id=${r.id()})}">Visualizza</a>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{fragments/picus-chrome :: footer}"></div>
+<th:block th:replace="~{fragments/picus-chrome :: userMenuScript}"></th:block>
+</body>
+</html>

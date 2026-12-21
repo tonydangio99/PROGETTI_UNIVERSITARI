@@ -1,0 +1,14 @@
+# Development: H2 in memory (from application.yml), H2 console, demo data (DemoDataBootstrap)
+# and Thymeleaf templates reloaded without restarting.
+spring:
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  thymeleaf:
+    cache: false
+  # Emails go to Mailpit (compose.yaml), which shows them on http://localhost:8025 (ADR-023).
+  # If Mailpit is not running, sending fails and only a warning is logged.
+  mail:
+    host: localhost
+    port: 1025

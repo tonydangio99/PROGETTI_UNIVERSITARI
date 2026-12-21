@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PICUS - Nuova Richiesta al Banco</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/stylesheet.css" th:href="@{/css/stylesheet.css}">
+    <th:block th:replace="~{fragments/picus-chrome :: pwaHead}"></th:block>
+    <script th:replace="~{fragments/picus-chrome :: themeInitScript}"></script>
+</head>
+<body class="dashboard-body">
+
+<div th:replace="~{fragments/picus-chrome :: navbar('mie-richieste')}"></div>
+
+<main class="req-main">
+    <section class="req-card">
+        <div class="req-form-header">
+            <h1 class="req-title">Nuova Richiesta al Banco</h1>
+            <p class="req-privacy-note">
+                Per tutela della privacy (minimizzazione dei dati), la richiesta raccoglie solo la misura necessaria e
+                l'indicazione persona singola o nucleo familiare. Non vengono, dunque, inseriti i dati identificativi
+                dell'assistito.
+            </p>
+        </div>
+
+        <form th:action="@{/richieste/nuova}" th:object="${form}" method="post" novalidate class="req-form">
+            <div class="req-form-grid">
+                <div class="req-form-left">
+                    <div class="req-field">
+                        <label for="measureId" class="req-label">Misura di supporto richiesta <span>*</span></label>
+                        <div class="req-select-wrapper">
+                            <select th:field="*{measureId}" class="req-select"
+                                    th:classappend="${#fields.hasErrors('measureId')} ? 'is-invalid'">
+                                <option value="">Seleziona una misura attiva</option>
+                                <option th:each="m : ${measures}" th:value="${m.id()}"
+                                        th:text="${m.name() + ' (' + m.category() + ')'}">Sostegno psicologico</option>
+                            </select>
+                        </div>
+                        <div class="invalid-feedback" th:errors="*{measureId}"></div>
+                    </div>
+
+                    <fieldset class="req-fieldset" id="beneficiaryFieldset"
+                              th:classappend="${#fields.hasErrors('beneficiaryType')} ? 'border-danger'">
+                        <legend class="req-label">Seleziona il Beneficiario <span>*</span></legend>
+
+                        <div class="req-radio-group">
+                            <label class="comm-radio-label" for="type-persona">
+                                <input class="comm-radio-input" type="radio" th:field="*{beneficiaryType}" value="PERSONA" id="type-persona">
+                                <span class="comm-radio-control" aria-hidden="true"></span>
+                                <span class="comm-radio-text">Persona singola</span>
+                            </label>
+                        </div>
+
+                        <div class="req-radio-group">
+                            <label class="comm-radio-label" for="type-nucleo">
+                                <input class="comm-radio-input" type="radio" th:field="*{beneficiaryType}" value="NUCLEO" id="type-nucleo">
+                                <span class="comm-radio-control" aria-hidden="true"></span>
+                                <span class="comm-radio-text">Nucleo familiare</span>
+                            </label>
+                        </div>
+
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('beneficiaryType')}"
+                             th:errors="*{beneficiaryType}"></div>
+                    </fieldset>
+
+                    <div class="req-field" id="householdSizeWrapper">
+                        <label for="householdSize" class="req-label">Numero dei componenti del nucleo familiare (facoltativo)</label>
+                        <div class="req-number-wrapper">
+                            <input type="number" min="1" th:field="*{householdSize}" class="req-input"
+                                   placeholder="Esempio: 3"
+                                   th:classappend="${#fields.hasErrors('householdSize')} ? 'is-invalid'">
+                        </div>
+                        <div class="invalid-feedback" th:errors="*{householdSize}"></div>
+                    </div>
+                </div>
+
+                <div class="req-form-right">
+                    <label for="details" class="req-label">Dettagli (facoltativa)</label>
+                    <textarea id="details" th:field="*{details}" rows="7" maxlength="1000"
+                              class="comm-textarea req-details-textarea"
+                              placeholder="Inserisci eventuali dettagli utili per la richiesta (senza dati identificativi dell'assistito)..."
+                              th:classappend="${#fields.hasErrors('details')} ? 'is-invalid'"></textarea>
+                    <div class="invalid-feedback" th:errors="*{details}"></div>
+                </div>
+            </div>
+
+            <div class="req-form-actions">
+                <a th:href="@{/richieste}" class="req-btn-cancel">Annulla</a>
+                <button type="submit" class="req-btn-submit">Invia Richiesta</button>
+            </div>
+        </form>
+    </section>
+</main>
+
+<div th:replace="~{fragments/picus-chrome :: footer}"></div>
+<th:block th:replace="~{fragments/picus-chrome :: userMenuScript}"></th:block>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const radios = document.querySelectorAll('#beneficiaryFieldset input[type="radio"]');
+        const wrapper = document.getElementById('householdSizeWrapper');
+        const sizeInput = document.getElementById('householdSize');
+
+        function syncHouseholdSize() {
+            const isNucleo = document.getElementById('type-nucleo').checked;
+            sizeInput.disabled = !isNucleo;
+            wrapper.style.display = isNucleo ? '' : 'none';
+            if (!isNucleo) {
+                sizeInput.value = '';
+            }
+        }
+
+        radios.forEach(r => r.addEventListener('change', syncHouseholdSize));
+        syncHouseholdSize();
+    });
+</script>
+</body>
+</html>

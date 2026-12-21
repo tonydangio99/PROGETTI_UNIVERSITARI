@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PICUS - Report trimestrale OPT</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/stylesheet.css" th:href="@{/css/stylesheet.css}">
+    <th:block th:replace="~{fragments/picus-chrome :: pwaHead}"></th:block>
+    <script th:replace="~{fragments/picus-chrome :: themeInitScript}"></script>
+</head>
+<body class="dashboard-body">
+
+<div th:replace="~{fragments/picus-chrome :: navbar('report')}"></div>
+
+<main class="comm-main">
+    <section class="comm-card">
+        <div class="comm-header">
+            <h1 class="comm-title">Report trimestrale</h1>
+            <p class="comm-subtitle" th:text="${report.periodLabel()}">Ottobre - Novembre - Dicembre 2026</p>
+        </div>
+
+        <div th:if="${successMessage}" class="comm-alert-success" role="status" th:text="${successMessage}"></div>
+        <div th:if="${errorMessage}" class="rep-alert rep-alert-error" role="alert" th:text="${errorMessage}"></div>
+
+        <th:block th:if="${report.editable()}">
+            <p class="rep-hint rep-intro">
+                Per ciascuna misura dichiarata, inserisci il numero totale di persone assistite
+                nel trimestre (0 se nessuna).<br>
+                <span th:if="${report.deadline() != null}">
+                    Da compilare e inviare entro il <span th:text="${#temporals.format(report.deadline(), 'dd/MM/yyyy')}"></span>
+                    (7 giorni dalla fine del trimestre).
+                </span><br>
+                <span th:if="${report.status().name() == 'INVIATA'}">
+                    Report già inviato: entro la scadenza puoi correggere i conteggi e inviarlo
+                    di nuovo.
+                </span>
+            </p>
+
+            <form method="post" th:object="${form}" th:action="@{/opt/report-trimestrali/{id}/salva-bozza(id=${report.id()})}">
+                <div th:each="line, it : *{lines}" class="comm-field">
+                    <label class="comm-label" th:for="${'lines' + it.index + '-beneficiaries'}"
+                           th:text="${line.measureName}">Misura</label>
+                    <input type="hidden" th:field="*{lines[__${it.index}__].measureId}">
+                    <input type="hidden" th:field="*{lines[__${it.index}__].measureName}">
+                    <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="10" autocomplete="off"
+                           data-only-digits data-max="2147483647" class="comm-input rep-number"
+                           th:id="${'lines' + it.index + '-beneficiaries'}"
+                           th:field="*{lines[__${it.index}__].beneficiaries}"
+                           th:classappend="${#fields.hasErrors('lines[' + it.index + '].beneficiaries')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{lines[__${it.index}__].beneficiaries}"></div>
+
+                    <details class="rep-age-group"
+                             th:attr="open=${(line.under18 != null and !line.under18.isEmpty()) or (line.from18to29 != null and !line.from18to29.isEmpty()) or (line.from30to64 != null and !line.from30to64.isEmpty()) or (line.over64 != null and !line.over64.isEmpty()) or #fields.hasErrors('lines[' + it.index + '].under18') or #fields.hasErrors('lines[' + it.index + '].from18to29') or #fields.hasErrors('lines[' + it.index + '].from30to64') or #fields.hasErrors('lines[' + it.index + '].over64')} ? 'open' : null">
+                        <summary class="comm-label">Suddivisione per età (facoltativa)</summary>
+                        <label class="comm-label" th:for="${'lines' + it.index + '-under18'}">Meno di 18 anni</label>
+                        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="10" autocomplete="off"
+                               data-only-digits data-max="2147483647" class="comm-input rep-number"
+                               th:id="${'lines' + it.index + '-under18'}"
+                               th:field="*{lines[__${it.index}__].under18}"
+                               th:classappend="${#fields.hasErrors('lines[' + it.index + '].under18')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{lines[__${it.index}__].under18}"></div>
+
+                        <label class="comm-label" th:for="${'lines' + it.index + '-from18to29'}">Da 18 a 29 anni</label>
+                        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="10" autocomplete="off"
+                               data-only-digits data-max="2147483647" class="comm-input rep-number"
+                               th:id="${'lines' + it.index + '-from18to29'}"
+                               th:field="*{lines[__${it.index}__].from18to29}"
+                               th:classappend="${#fields.hasErrors('lines[' + it.index + '].from18to29')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{lines[__${it.index}__].from18to29}"></div>
+
+                        <label class="comm-label" th:for="${'lines' + it.index + '-from30to64'}">Da 30 a 64 anni</label>
+                        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="10" autocomplete="off"
+                               data-only-digits data-max="2147483647" class="comm-input rep-number"
+                               th:id="${'lines' + it.index + '-from30to64'}"
+                               th:field="*{lines[__${it.index}__].from30to64}"
+                               th:classappend="${#fields.hasErrors('lines[' + it.index + '].from30to64')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{lines[__${it.index}__].from30to64}"></div>
+
+                        <label class="comm-label" th:for="${'lines' + it.index + '-over64'}">65 anni e oltre</label>
+                        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="10" autocomplete="off"
+                               data-only-digits data-max="2147483647" class="comm-input rep-number"
+                               th:id="${'lines' + it.index + '-over64'}"
+                               th:field="*{lines[__${it.index}__].over64}"
+                               th:classappend="${#fields.hasErrors('lines[' + it.index + '].over64')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{lines[__${it.index}__].over64}"></div>
+                    </details>
+                </div>
+
+                <div class="rep-confirm">
+                    <input type="checkbox" id="opt-report-confirm" name="conferma" value="true"
+                           class="comm-checkbox-input"
+                           aria-labelledby="opt-report-confirm-text">
+                    <label for="opt-report-confirm" class="comm-checkbox-control"></label>
+                    <span class="rep-confirm-text" id="opt-report-confirm-text">Confermo che i dati sono corretti</span>
+                </div>
+
+                <div class="rep-actions">
+                    <a class="rep-secondary-btn" th:href="@{/opt/report-trimestrali}">Torna ai report</a>
+                    <span>
+                        <button type="submit" class="rep-secondary-btn">Salva bozza</button>
+                        <button type="submit" class="comm-submit-btn"
+                                th:text="${report.status().name() == 'INVIATA'} ? 'Invia di nuovo al Banco' : 'Invia al Banco'"
+                                th:formaction="@{/opt/report-trimestrali/{id}/invia(id=${report.id()})}">Invia al Banco</button>
+                    </span>
+                </div>
+            </form>
+        </th:block>
+
+        <th:block th:unless="${report.editable()}">
+            <div class="rep-summary">
+                <section class="rep-summary-section">
+                    <header><h2>Conteggi per misura</h2></header>
+                    <dl>
+                        <th:block th:each="line : ${report.lines()}">
+                            <dt th:text="${line.measureName()}">Misura</dt>
+                            <dd th:text="${line.beneficiaries()} ?: '–'">0</dd>
+                            <th:block th:if="${line.ages().anyPresent()}">
+                                <dt th:text="${line.measureName() + ' (0-18)'}">Misura (0-18)</dt>
+                                <dd th:text="${line.ages().under18()} ?: '–'">0</dd>
+                                <dt th:text="${line.measureName() + ' (18-29)'}">Misura (18-29)</dt>
+                                <dd th:text="${line.ages().from18to29()} ?: '–'">0</dd>
+                                <dt th:text="${line.measureName() + ' (30-64)'}">Misura (30-64)</dt>
+                                <dd th:text="${line.ages().from30to64()} ?: '–'">0</dd>
+                                <dt th:text="${line.measureName() + ' (65+)'}">Misura (65+)</dt>
+                                <dd th:text="${line.ages().over64()} ?: '–'">0</dd>
+                            </th:block>
+                        </th:block>
+                        <dt>Totale assistiti</dt>
+                        <dd th:text="${report.totalBeneficiaries()} ?: '–'">0</dd>
+                    </dl>
+                </section>
+            </div>
+
+            <div class="rep-actions">
+                <a class="rep-secondary-btn" th:href="@{/opt/report-trimestrali}">Torna ai report</a>
+                <a class="comm-submit-btn rep-link-btn"
+                   th:href="@{/opt/report-trimestrali/{id}/ricevuta(id=${report.id()})}">Ricevuta di invio</a>
+            </div>
+        </th:block>
+    </section>
+</main>
+
+<div th:replace="~{fragments/picus-chrome :: footer}"></div>
+<th:block th:replace="~{fragments/picus-chrome :: userMenuScript}"></th:block>
+
+<script>
+    // Counts accept digits only: strip anything else (letters, 'e' for scientific
+    // notation, decimal separators, signs) as it is typed or pasted, and flag oversized
+    // values ("Il numero è troppo grande") immediately, blocking the submit too. The
+    // server re-validates everything anyway; this just catches it before "Invia".
+    var countInputs = document.querySelectorAll('[data-only-digits]');
+
+    function checkCount(input, clearWhenOk) {
+        var digits = input.value.replace(/[^0-9]/g, '').slice(0, 10);
+        input.value = digits;
+        // Same-length digit strings compare lexicographically like numbers.
+        var tooLarge = digits.length === 10 && digits > (input.dataset.max || '2147483647');
+        var field = input.closest('.comm-field');
+        var feedback = field ? field.querySelector('.invalid-feedback') : null;
+        input.classList.toggle('is-invalid', tooLarge);
+        if (feedback && (tooLarge || clearWhenOk)) {
+            feedback.textContent = tooLarge ? 'Il numero è troppo grande' : '';
+        }
+        return !tooLarge;
+    }
+
+    countInputs.forEach(function (input) {
+        input.addEventListener('input', function () { checkCount(input, true); });
+        input.addEventListener('blur', function () { checkCount(input, true); });
+    });
+
+    var countForms = new Set();
+    countInputs.forEach(function (input) { if (input.form) { countForms.add(input.form); } });
+    countForms.forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            var firstInvalid = null;
+            countInputs.forEach(function (input) {
+                if (input.form === form && !checkCount(input, false) && !firstInvalid) {
+                    firstInvalid = input;
+                }
+            });
+            if (firstInvalid) {
+                event.preventDefault();
+                firstInvalid.focus();
+            }
+        });
+    });
+</script>
+</body>
+</html>

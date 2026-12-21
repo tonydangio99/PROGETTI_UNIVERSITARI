@@ -1,0 +1,15 @@
+# External monitor of PICUS (ADR-033). Run it on ANOTHER machine than the PICUS server:
+# on the same one it would go down together with the application.
+#   docker compose -f deploy/monitor/compose.yaml up -d
+# Then open http://<monitor-host>:3001 and configure it as described in deploy/monitor/README.md.
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:1.23.16
+    restart: unless-stopped
+    ports:
+      - "${PICUS_MONITOR_PORT:-3001}:3001"
+    volumes:
+      - uptime-kuma-data:/app/data
+
+volumes:
+  uptime-kuma-data:

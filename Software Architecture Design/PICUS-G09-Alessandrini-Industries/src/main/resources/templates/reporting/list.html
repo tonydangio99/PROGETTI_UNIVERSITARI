@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PICUS - Schede trimestrali</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/stylesheet.css" th:href="@{/css/stylesheet.css}">
+    <th:block th:replace="~{fragments/picus-chrome :: pwaHead}"></th:block>
+    <script th:replace="~{fragments/picus-chrome :: themeInitScript}"></script>
+</head>
+<body class="dashboard-body">
+
+<div th:replace="~{fragments/picus-chrome :: navbar('schede')}"></div>
+
+<main class="comm-main">
+    <section class="comm-card">
+        <div class="comm-header">
+            <h1 class="comm-title">Schede trimestrali</h1>
+            <p class="comm-subtitle">Compila e invia al Banco Alimentare il riepilogo delle tue attività del trimestre</p>
+        </div>
+
+        <div th:if="${errorMessage}" class="rep-alert rep-alert-error" role="alert" th:text="${errorMessage}"></div>
+
+        <div th:if="${!periodsToStart.isEmpty()}" class="rep-block">
+            <h2 class="rep-block-title">Da compilare</h2>
+            <div th:each="p : ${periodsToStart}" class="rep-row">
+                <div>
+                    <div class="rep-row-title" th:text="${p.label()}">Ottobre - Novembre - Dicembre 2026</div>
+                    <div class="rep-row-meta">Da inviare entro il <span th:text="${#temporals.format(p.deadline(), 'dd/MM/yyyy')}">15/01/2027</span></div>
+                </div>
+                <form th:action="@{/schede/nuova(periodo=${p.code()})}" method="post">
+                    <button type="submit" class="comm-submit-btn">Compila</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="rep-block">
+            <h2 class="rep-block-title">Le mie schede</h2>
+
+            <form method="get" th:action="@{/schede}" class="rep-filter-bar">
+                <div>
+                    <label for="anno" class="rep-label">Anno</label>
+                    <select id="anno" name="anno" class="comm-select">
+                        <option value="">Tutti gli anni</option>
+                        <option th:each="y : ${availableYears}"
+                                th:value="${y}"
+                                th:text="${y}"
+                                th:selected="${selectedAnno != null and selectedAnno == y}">2026</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="trimestre" class="rep-label">Trimestre</label>
+                    <select id="trimestre" name="trimestre" class="comm-select">
+                        <option value="">Tutti i trimestri</option>
+                        <option value="T1" th:selected="${selectedTrimestre == 'T1'}">T1</option>
+                        <option value="T2" th:selected="${selectedTrimestre == 'T2'}">T2</option>
+                        <option value="T3" th:selected="${selectedTrimestre == 'T3'}">T3</option>
+                        <option value="T4" th:selected="${selectedTrimestre == 'T4'}">T4</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="stato" class="rep-label">Stato</label>
+                    <select id="stato" name="stato" class="comm-select">
+                        <option value="">Tutti gli stati</option>
+                        <option th:each="s : ${statuses}"
+                                th:value="${s.name()}"
+                                th:text="${s.label}"
+                                th:selected="${selectedStato == s.name()}">Bozza</option>
+                    </select>
+                </div>
+                <div class="rep-filter-actions">
+                    <button type="submit" class="comm-submit-btn">Filtra</button>
+                    <a th:if="${hasFilters}" th:href="@{/schede}" class="rep-secondary-btn">Azzera filtri</a>
+                </div>
+            </form>
+
+            <p th:if="${reports.isEmpty() and hasFilters}" class="comm-subtitle">
+                Nessuna scheda trovata per i filtri selezionati
+            </p>
+            <p th:if="${reports.isEmpty() and !hasFilters}" class="comm-subtitle">
+                Nessuna scheda trimestrale presente
+            </p>
+
+            <div th:each="r : ${reports}" class="rep-row">
+                <div>
+                    <div class="rep-row-title">
+                        <span th:text="${r.periodShortLabel()}">2026 – T4</span>
+                        <span class="comm-subtitle rep-row-period"
+                              th:text="'(' + ${r.periodLabel()} + ')'">(Ottobre - Novembre - Dicembre 2026)</span>
+                    </div>
+                    <div class="rep-row-meta">
+                        <span class="rep-badge" th:classappend="${'rep-badge-' + r.status().name().toLowerCase()}"
+                              th:text="${r.statusLabel()}">Bozza</span>
+                        <span th:if="${r.submittedAt() != null}">
+                            Inviata il <span th:text="${#temporals.format(r.submittedAt(), 'dd/MM/yyyy HH:mm')}"></span>
+                        </span>
+                        <span th:if="${r.submittedAt() == null}">
+                            Ultimo salvataggio <span th:text="${#temporals.format(r.updatedAt(), 'dd/MM/yyyy HH:mm')}"></span>
+                        </span>
+                    </div>
+                    <div class="rep-row-meta" th:if="${r.status().name() == 'RIFIUTATA'}">
+                        Motivazione del Banco: <span th:text="${r.rejectionReason()}"></span>
+                    </div>
+                </div>
+                <a th:if="${r.status().editable}" class="comm-submit-btn rep-link-btn"
+                   th:href="@{/schede/{id}/sezioni/1(id=${r.id()})}"
+                   th:text="${r.status().name() == 'RIFIUTATA'} ? 'Correggi' : 'Riprendi'">Riprendi</a>
+                <a th:unless="${r.status().editable}" class="rep-secondary-btn"
+                   th:href="@{|/schede/${r.id()}/ricevuta${historyQuery}|}">Visualizza</a>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{fragments/picus-chrome :: footer}"></div>
+<th:block th:replace="~{fragments/picus-chrome :: userMenuScript}"></th:block>
+</body>
+</html>

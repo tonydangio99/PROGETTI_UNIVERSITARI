@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PICUS - Sicurezza</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/stylesheet.css" th:href="@{/css/stylesheet.css}">
+    <th:block th:replace="~{fragments/picus-chrome :: pwaHead}"></th:block>
+    <script th:replace="~{fragments/picus-chrome :: themeInitScript}"></script>
+</head>
+<body class="dashboard-body">
+
+<div th:replace="~{fragments/picus-chrome :: navbar('sicurezza')}"></div>
+
+<main class="req-main">
+    <section class="req-card">
+        <div class="req-list-top">
+            <div>
+                <h1 class="req-title">Avvisi di sicurezza</h1>
+                <p class="req-subtitle">
+                    Utenti che hanno tentato almeno 5 volte in 10 minuti di accedere a dati di altri utenti.
+                    Tutti i tentativi sono stati respinti; l'avviso parte anche via email.
+                </p>
+            </div>
+        </div>
+
+        <div th:if="${#lists.isEmpty(alerts)}" class="req-empty-state">
+            Nessun avviso di sicurezza.
+        </div>
+
+        <section th:unless="${#lists.isEmpty(alerts)}" class="req-list-section">
+            <div class="req-list-header audit-alert-list-header" role="row">
+                <div>Data avviso</div>
+                <div>Utente (id)</div>
+                <div>Accessi negati in 10 minuti</div>
+            </div>
+            <div class="cat-list-body">
+                <div th:each="alert : ${alerts}" class="req-row audit-alert-row">
+                    <div class="req-cell-date"
+                         th:text="${#temporals.format(alert.sentAt(), 'dd/MM/yyyy HH:mm')}">11/12/2026 10:00</div>
+                    <div class="req-cell-measure">
+                        <code th:text="${alert.actorId()}">00000000-0000-0000-0000-000000000000</code>
+                    </div>
+                    <div th:text="${alert.deniedAttempts()}">5</div>
+                </div>
+            </div>
+        </section>
+    </section>
+</main>
+
+<div th:replace="~{fragments/picus-chrome :: footer}"></div>
+<th:block th:replace="~{fragments/picus-chrome :: userMenuScript}"></th:block>
+
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* Campi della scheda (ADR-026): etichetta sopra il campo, errore subito sotto, in italiano semplice. */-->
+
+<div th:fragment="text(name, label, hint)" class="comm-field">
+    <label class="comm-label" th:for="${name}" th:text="${label}">Nome</label>
+    <input type="text" class="comm-input" th:field="*{__${name}__}" maxlength="120" autocomplete="off"
+           th:classappend="${#fields.hasErrors('__${name}__')} ? 'is-invalid'">
+    <div class="rep-hint" th:if="${hint != null}" th:text="${hint}"></div>
+    <div class="invalid-feedback" th:errors="*{__${name}__}"></div>
+</div>
+
+<div th:fragment="number(name, label)" class="comm-field">
+    <label class="comm-label" th:for="${name}" th:text="${label}">Numero</label>
+    <input type="number" min="0" step="1" inputmode="numeric" class="comm-input rep-number"
+           th:field="*{__${name}__}" th:classappend="${#fields.hasErrors('__${name}__')} ? 'is-invalid'">
+    <div class="invalid-feedback" th:errors="*{__${name}__}"></div>
+</div>
+
+<div th:fragment="total(name, label)" class="comm-field rep-total"
+     th:classappend="${#fields.hasErrors('__${name}__')} ? 'rep-total-error'">
+    <span class="comm-label" th:text="${label}">Totale</span>
+    <output class="rep-total-value" th:id="${name}" th:text="*{__${name}__} ?: '–'">–</output>
+    <div class="invalid-feedback" role="alert" th:errors="*{__${name}__}"></div>
+</div>
+
+<div th:fragment="choice(name, label, options)" class="comm-field">
+    <label class="comm-label" th:for="${name}" th:text="${label}">Scelta</label>
+    <select class="comm-select" th:field="*{__${name}__}"
+            th:classappend="${#fields.hasErrors('__${name}__')} ? 'is-invalid'">
+        <option value="">Seleziona…</option>
+        <option th:each="o : ${options}" th:value="${o.name()}" th:text="${o.label}">Opzione</option>
+    </select>
+    <div class="invalid-feedback" th:errors="*{__${name}__}"></div>
+</div>
+
+<!--/* Indicatore di avanzamento: pallini collegati, sezione corrente e completate. Solo informativo, non cliccabile. */-->
+<nav th:fragment="progress(report, current)" class="rep-progress" aria-label="Avanzamento della compilazione">
+    <ol>
+        <li th:each="title, it : ${sectionTitles}"
+            th:with="n=${it.count}"
+            th:attr="aria-current=${n == current} ? 'step' : null"
+            th:classappend="${(n == current ? 'rep-step-current ' : '') + (report.sectionComplete(n) ? 'rep-step-done' : '')}">
+            <span class="rep-step-dot" aria-hidden="true">
+                <span class="rep-step-check" th:text="${report.sectionComplete(n)} ? '✓' : ''"></span>
+            </span>
+            <span class="rep-step-title" th:text="${title}">Sezione</span>
+        </li>
+        <li th:classappend="${current == 0} ? 'rep-step-current'"
+            th:attr="aria-current=${current == 0} ? 'step' : null">
+            <span class="rep-step-dot" aria-hidden="true"><span class="rep-step-check"></span></span>
+            <span class="rep-step-title">Riepilogo e invio</span>
+        </li>
+    </ol>
+</nav>
+
+<!--/* Motivazione del Banco su una scheda rifiutata (US #98). */-->
+<div th:fragment="rejection(report)" class="rep-alert rep-alert-warning" role="status"
+     th:if="${report.rejectionReason() != null and report.status().name() == 'RIFIUTATA'}">
+    <strong>Il Banco ha rifiutato la scheda.</strong> Motivazione:
+    <span th:text="${report.rejectionReason()}">motivazione</span>
+    <br>Correggi i dati e inviala di nuovo.
+</div>
+
+
+<!--/* Read-only view of the whole report, reused by the receipt. */-->
+<div th:fragment="readonly(report)" class="rep-summary"
+     th:with="pd=${report.personalData()}, emp=${report.employment()}, eff=${report.effort()},
+              b=${report.beneficiaries()}, s=${report.serviceNetwork()}, edit=${report.editable()}">
+    <section class="rep-summary-section">
+        <header><h2>1. Dati anagrafici</h2>
+            <a th:if="${edit}" th:href="@{/schede/{id}/sezioni/1(id=${report.id()})}">Modifica</a></header>
+        <dl>
+            <dt>Nome</dt><dd th:text="${pd.firstName()} ?: '–'"></dd>
+            <dt>Cognome</dt><dd th:text="${pd.lastName()} ?: '–'"></dd>
+            <dt>Luogo di nascita</dt><dd th:text="${pd.birthPlace()} ?: '–'"></dd>
+            <dt>Data di nascita</dt><dd th:text="${pd.birthDate() != null} ? ${#temporals.format(pd.birthDate(), 'dd/MM/yyyy')} : '–'"></dd>
+            <dt>Codice fiscale</dt><dd th:text="${pd.fiscalCode()} ?: '–'"></dd>
+        </dl>
+    </section>
+    <section class="rep-summary-section">
+        <header><h2>2. Tipologia e contratto</h2>
+            <a th:if="${edit}" th:href="@{/schede/{id}/sezioni/2(id=${report.id()})}">Modifica</a></header>
+        <dl>
+            <dt>Tipologia di operatore</dt><dd th:text="${emp.operatorType() != null} ? ${emp.operatorType().label} : '–'"></dd>
+            <dt>Tipologia contrattuale</dt><dd th:text="${emp.contractType() != null} ? ${emp.contractType().label} : '–'"></dd>
+            <dt>Area / livello</dt><dd th:text="${emp.level() != null} ? ${emp.level().label} : '–'"></dd>
+        </dl>
+    </section>
+    <section class="rep-summary-section">
+        <header><h2>3. Impegno e costo</h2>
+            <a th:if="${edit}" th:href="@{/schede/{id}/sezioni/3(id=${report.id()})}">Modifica</a></header>
+        <dl>
+            <dt>Costo orario lordo</dt><dd th:text="${eff.hourlyCost() != null} ? ${'€ ' + #numbers.formatDecimal(eff.hourlyCost(), 1, 'POINT', 2, 'COMMA')} : '–'"></dd>
+            <dt>Ore prestate nel trimestre</dt><dd th:text="${eff.hours()} ?: '–'"></dd>
+        </dl>
+    </section>
+    <section class="rep-summary-section">
+        <header><h2>4. Destinatari aggregati</h2>
+            <a th:if="${edit}" th:href="@{/schede/{id}/sezioni/4(id=${report.id()})}">Modifica</a></header>
+        <dl>
+            <dt>Nuclei familiari incontrati</dt><dd th:text="${b.households()} ?: '–'"></dd>
+            <dt>Destinatari finali</dt><dd th:text="${b.beneficiaries()} ?: '–'"></dd>
+            <dt>Donne / Uomini</dt><dd th:text="${(b.women() ?: '–') + ' / ' + (b.men() ?: '–')}"></dd>
+            <dt>Età &lt; 18 / 18–29 / 30–64 / 65+</dt>
+            <dd th:text="${(b.under18() ?: '–') + ' / ' + (b.from18to29() ?: '–') + ' / ' + (b.from30to64() ?: '–') + ' / ' + (b.over64() ?: '–')}"></dd>
+            <dt>Persone con disabilità</dt><dd th:text="${b.withDisabilities()} ?: '–'"></dd>
+            <dt>Cittadini di paesi terzi</dt><dd th:text="${b.thirdCountryNationals()} ?: '–'"></dd>
+            <dt>Stranieri e minoranze</dt><dd th:text="${b.foreignersAndMinorities()} ?: '–'"></dd>
+            <dt>Senza dimora</dt><dd th:text="${b.homeless()} ?: '–'"></dd>
+        </dl>
+    </section>
+    <section class="rep-summary-section">
+        <header><h2>5. Rete dei servizi</h2>
+            <a th:if="${edit}" th:href="@{/schede/{id}/sezioni/5(id=${report.id()})}">Modifica</a></header>
+        <dl>
+            <dt>Nuclei accompagnati ai servizi pubblici</dt><dd th:text="${s.householdsToPublicServices()} ?: '–'"></dd>
+            <dt>Nuclei accompagnati ai servizi privati</dt><dd th:text="${s.householdsToPrivateServices()} ?: '–'"></dd>
+        </dl>
+    </section>
+</div>
+
+<!--/* Empty reply for htmx when the report was sent meanwhile: the HX-Redirect header does the rest. */-->
+<th:block th:fragment="redirected"></th:block>
+
+</body>
+</html>

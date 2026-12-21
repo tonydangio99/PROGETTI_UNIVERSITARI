@@ -1,0 +1,7 @@
+# Test-only fixed encryption key (ADR-027): loaded when no Spring profile is active
+# (the "default" profile). Every test context must use the SAME key: contexts share the
+# in-memory H2 database, so rows written by one context must be readable by the others.
+# This is the all-zero 32-byte Base64 dummy already used by DataEncryptorTest and by
+# Surefire in pom.xml; it is not a secret and must never be used outside tests.
+picus:
+  data-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=

@@ -1,0 +1,16 @@
+# Production: PostgreSQL (ADR-004). The endpoint and the credentials come from environment
+# variables, so the same jar runs on any machine; the password has no default on purpose.
+spring:
+  datasource:
+    url: ${PICUS_DB_URL:jdbc:postgresql://localhost:5432/picus}
+    driver-class-name: org.postgresql.Driver
+    username: ${PICUS_DB_USERNAME:picus}
+    password: ${PICUS_DB_PASSWORD}
+  jpa:
+    hibernate:
+      # Keep the data across restarts: Hibernate only adds missing tables and columns.
+      ddl-auto: update
+
+picus:
+  # Fail fast without PICUS_DATA_KEY (ADR-027).
+  data-key-ephemeral-allowed: false

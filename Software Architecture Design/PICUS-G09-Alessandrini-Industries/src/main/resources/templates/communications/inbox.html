@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PICUS - Comunicazioni Ricevute</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/stylesheet.css" th:href="@{/css/stylesheet.css}">
+    <th:block th:replace="~{fragments/picus-chrome :: pwaHead}"></th:block>
+    <script th:replace="~{fragments/picus-chrome :: themeInitScript}"></script>
+</head>
+<body class="dashboard-body">
+
+<div th:replace="~{fragments/picus-chrome :: navbar('comunicazioni')}"></div>
+
+<main class="req-main">
+    <section class="req-card">
+        <div class="req-list-top">
+            <div>
+                <h1 class="req-title">Comunicazioni Ricevute</h1>
+                <p class="req-subtitle">Messaggi e circolari inviate dal Banco Alimentare</p>
+            </div>
+            <span class="req-status-pill"
+                  th:classappend="${unreadCount > 0} ? ' req-pill-waiting' : ' req-pill-cancelled'"
+                  th:text="${unreadCount} + ' non lette'">0 non lette</span>
+        </div>
+
+        <div th:if="${#lists.isEmpty(communications)}" class="req-empty-state">
+            Non hai ancora ricevuto alcuna comunicazione dal Banco.
+        </div>
+
+        <section th:unless="${#lists.isEmpty(communications)}" class="req-list-section">
+            <div class="req-list-header comm-inbox-list-header" role="row">
+                <div class="req-col-center">Stato</div>
+                <div>Oggetto</div>
+                <div>Data Invio</div>
+                <div class="req-col-center">Azione</div>
+            </div>
+
+            <div class="cat-list-body">
+                <div th:each="item : ${communications}"
+                     class="req-row comm-inbox-row"
+                     th:classappend="${item.status.name() == 'NON_LETTO'} ? ' comm-inbox-row-unread' : ''">
+                    <div class="req-cell-status">
+                        <span th:if="${item.status.name() == 'NON_LETTO'}" class="req-status-pill req-pill-waiting">NON LETTO</span>
+                        <span th:if="${item.status.name() == 'LETTO'}" class="req-status-pill req-pill-accepted">LETTO</span>
+                    </div>
+
+                    <div class="cat-cell-name" th:text="${item.subject}">Oggetto comunicazione</div>
+
+                    <div class="req-cell-date"
+                         th:text="${#temporals.format(item.sentAt, 'dd/MM/yyyy HH:mm')}">16/11/2026 10:00</div>
+
+                    <div class="req-cell-actions">
+                        <a th:href="@{/comunicazioni/{id}(id=${item.communicationId})}"
+                           class="banco-btn-detail">Apri e Leggi</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </section>
+</main>
+
+<div th:replace="~{fragments/picus-chrome :: footer}"></div>
+<th:block th:replace="~{fragments/picus-chrome :: userMenuScript}"></th:block>
+
+</body>
+</html>

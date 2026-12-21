@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PICUS - Ricevuta scheda trimestrale</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/stylesheet.css" th:href="@{/css/stylesheet.css}">
+    <th:block th:replace="~{fragments/picus-chrome :: pwaHead}"></th:block>
+    <script th:replace="~{fragments/picus-chrome :: themeInitScript}"></script>
+</head>
+<body class="dashboard-body">
+
+<div th:replace="~{fragments/picus-chrome :: navbar('schede')}"></div>
+
+<main class="comm-main">
+    <section class="comm-card rep-receipt">
+        <div th:if="${successMessage}" class="comm-alert-success" role="status" th:text="${successMessage}"></div>
+
+        <div class="comm-header">
+            <h1 class="comm-title">Ricevuta di invio</h1>
+            <p class="comm-subtitle">Scheda trimestrale di rendicontazione</p>
+        </div>
+
+        <dl class="rep-receipt-data">
+            <dt>Numero di ricevuta</dt><dd th:text="${report.receiptNumber()}">2026-Q4-1A2B3C4D-20270110103000</dd>
+            <dt>Trimestre</dt><dd th:text="${report.periodLabel()}">Ottobre - Novembre - Dicembre 2026</dd>
+            <dt>Data e ora di invio</dt>
+            <dd th:text="${#temporals.format(report.submittedAt(), 'dd/MM/yyyy HH:mm:ss')}">10/01/2027 10:30:00</dd>
+            <dt>Stato</dt><dd th:text="${report.statusLabel()}">In attesa di valutazione</dd>
+            <th:block th:if="${report.approvedAt() != null}">
+                <dt>Approvata il</dt>
+                <dd th:text="${#temporals.format(report.approvedAt(), 'dd/MM/yyyy HH:mm:ss')}">12/01/2027 09:15:00</dd>
+            </th:block>
+        </dl>
+
+        <div th:replace="~{reporting/fields :: rejection(${report})}"></div>
+        <div th:replace="~{reporting/fields :: readonly(${report})}"></div>
+
+        <div class="rep-actions rep-no-print">
+            <a class="rep-secondary-btn" th:href="@{${backToList}}">Torna alle schede</a>
+            <button type="button" class="comm-submit-btn" onclick="window.print()">Stampa</button>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{fragments/picus-chrome :: footer}"></div>
+<th:block th:replace="~{fragments/picus-chrome :: userMenuScript}"></th:block>
+</body>
+</html>

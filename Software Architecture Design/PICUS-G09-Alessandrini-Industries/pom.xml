@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.5.6</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>it.unina.picus</groupId>
+    <artifactId>picus</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <name>PICUS</name>
+    <description>PICUS student project</description>
+
+    <properties>
+        <java.version>21</java.version>
+        <!-- GUI tests (Playwright, tag "e2e") are excluded from the normal build and the CI.
+             Run them from IntelliJ, or with: mvn test -Dtest=DatepickerCrossoverE2ETest -Dsurefire.excludedGroups=none -->
+        <surefire.excludedGroups>e2e</surefire.excludedGroups>
+    </properties>
+
+    <dependencies>
+        <!-- Web & MVC -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <!-- Thymeleaf + Spring Security integration -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.thymeleaf.extras</groupId>
+            <artifactId>thymeleaf-extras-springsecurity6</artifactId>
+        </dependency>
+
+        <!-- Outgoing email through an SMTP server (ADR-023) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
+        <!-- Persistence (Spring Data JPA; H2 in memory for dev and tests, PostgreSQL for prod) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- Security (Authentication & RBAC) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+
+        <!-- Health check polled by the external monitor (ADR-033) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
+        <!-- htmx for the guided quarterly report (ADR-026), served by the application, not by a CDN -->
+        <dependency>
+            <groupId>org.webjars.npm</groupId>
+            <artifactId>htmx.org</artifactId>
+            <version>2.0.4</version>
+        </dependency>
+
+        <!-- Apache POI streaming (SXSSFWorkbook) for XLSX report export fallback (ADR-030) -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>5.4.0</version>
+        </dependency>
+
+        <!-- Testing -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Architettura: test automatico dei confini tra moduli (ADR-003) -->
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit-junit5</artifactId>
+            <version>1.3.0</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- GUI testing in a real browser -->
+        <dependency>
+            <groupId>com.microsoft.playwright</groupId>
+            <artifactId>playwright</artifactId>
+            <version>1.64.0</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Fixed dummy key for tests only (ADR-027): every test context must encrypt/decrypt
+                 with the SAME key, otherwise rows written by one context (shared in-memory H2)
+                 cannot be decrypted by another context using a different ephemeral key. This is
+                 the all-zero 32-byte Base64 value already used by DataEncryptorTest; it is not a
+                 secret and must never be used outside tests. Production gets the real key from
+                 the PICUS_DATA_KEY environment variable (application-prod.yml). -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <environmentVariables>
+                        <PICUS_DATA_KEY>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</PICUS_DATA_KEY>
+                    </environmentVariables>
+                    <!-- GUI tests (tag "e2e") excluded from the normal build: see surefire.excludedGroups -->
+                    <excludedGroups>${surefire.excludedGroups}</excludedGroups>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <!-- Code coverage (white-box testing): `mvn clean verify` writes the report to target/site/jacoco/index.html -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.13</version>
+                <configuration>
+                    <excludes>
+                        <!-- Demo data loaded only with the dev profile: not application logic -->
+                        <exclude>it/unina/picus/DemoDataBootstrap*</exclude>
+                    </excludes>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- Restyles the generated JaCoCo pages with the PICUS chrome
+                 (brand-only navbar, classic footer, "Ritorna al login" button):
+                 runs right after jacoco:report in the same verify phase. -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.1.0</version>
+                <executions>
+                    <execution>
+                        <id>style-jacoco-report</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <executable>${java.home}/bin/java</executable>
+                    <arguments>
+                        <argument>${basedir}/tools/jacoco/JacocoReportStyler.java</argument>
+                        <argument>${basedir}</argument>
+                        <argument>${project.build.directory}/site/jacoco</argument>
+                    </arguments>
+                </configuration>
+            </plugin>
+            <!-- Mutation testing (PIT), run on demand only, not part of the normal build:
+                 mvn clean test-compile org.pitest:pitest-maven:mutationCoverage -Djacoco.skip=true
+                 Report in target/pit-reports/index.html -->
+            <plugin>
+                <groupId>org.pitest</groupId>
+                <artifactId>pitest-maven</artifactId>
+                <version>1.25.7</version>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.pitest</groupId>
+                        <artifactId>pitest-junit5-plugin</artifactId>
+                        <version>1.2.3</version>
+                    </dependency>
+                </dependencies>
+                <configuration>
+                    <targetClasses>
+                        <param>it.unina.picus.organizations.domain.*</param>
+                        <param>it.unina.picus.requests.domain.*</param>
+                    </targetClasses>
+                    <targetTests>
+                        <param>it.unina.picus.organizations.domain.*</param>
+                        <param>it.unina.picus.requests.domain.*</param>
+                    </targetTests>
+                    <!-- XML next to HTML: lists every mutant with class, method, line and status -->
+                    <outputFormats>
+                        <param>HTML</param>
+                        <param>XML</param>
+                    </outputFormats>
+                    <timestampedReports>false</timestampedReports>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

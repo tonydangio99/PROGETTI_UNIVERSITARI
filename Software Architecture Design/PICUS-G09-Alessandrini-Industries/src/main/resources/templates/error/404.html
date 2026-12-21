@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PICUS - Pagina non trovata</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/stylesheet.css" th:href="@{/css/stylesheet.css}">
+    <style>
+        .error-404-main {
+            width: 100%;
+            max-width: none;
+            padding: 3rem 15%;
+        }
+
+        .error-404-card {
+            width: 100%;
+            max-width: none;
+            margin: 0 auto;
+            text-align: center;
+            padding: 4rem 2.5rem;
+        }
+
+        .error-404-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+            text-decoration: none;
+        }
+
+        @media (max-width: 768px) {
+            .error-404-main {
+                padding: 2rem 6%;
+            }
+
+            .error-404-card {
+                padding: 2.5rem 1.5rem;
+            }
+        }
+    </style>
+    <th:block th:replace="~{fragments/picus-chrome :: pwaHead}"></th:block>
+    <script th:replace="~{fragments/picus-chrome :: themeInitScript}"></script>
+</head>
+<body class="dashboard-body">
+
+<div th:replace="~{fragments/picus-chrome :: navbar('')}"></div>
+
+<main class="req-main org-main error-404-main">
+    <section class="req-card error-404-card">
+        <span class="req-status-pill req-pill-rejected" style="margin-bottom: 1rem; display: inline-block;">
+            Errore 404
+        </span>
+        <h1 class="req-title" style="margin-bottom: 0.75rem;">Pagina non trovata</h1>
+        <p class="req-subtitle" style="margin-bottom: 2rem;">
+            La risorsa richiesta non esiste oppure non è disponibile per il tuo profilo.
+        </p>
+        <div>
+            <a th:href="@{/}" class="req-btn-submit error-404-btn">
+                Torna alla pagina principale
+            </a>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{fragments/picus-chrome :: footer}"></div>
+<th:block th:replace="~{fragments/picus-chrome :: userMenuScript}"></th:block>
+
+</body>
+</html>

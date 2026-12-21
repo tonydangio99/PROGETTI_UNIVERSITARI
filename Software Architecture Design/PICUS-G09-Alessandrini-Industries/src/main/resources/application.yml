@@ -1,0 +1,71 @@
+# Configuration shared by every profile.
+# Without a profile (tests) and with the dev profile the app uses an in-memory H2 database;
+# the prod profile (application-prod.yml) switches to PostgreSQL (ADR-004).
+spring:
+  application:
+    name: picus
+  datasource:
+    url: jdbc:h2:mem:picusdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+  h2:
+    console:
+      enabled: false
+  servlet:
+    multipart:
+      # Deliberately above the application limits (FilePolicy: attachments 10 MB each,
+      # photos 2 MB): the servlet layer is only a safety net for huge uploads, while the
+      # per-file rejection with the offending filename comes from the application
+      # validation (InvalidFileException, ADR-031).
+      max-file-size: 100MB
+      max-request-size: 100MB
+
+server:
+  port: 8080
+
+# Only the health check is exposed (ADR-033): the external monitor polls it, and it also checks
+# the database connection. No details, so an anonymous caller learns nothing about the system.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+  # An SMTP server that is down must not mark PICUS as down: emails are sent after the commit
+  # and their failure is only logged (ADR-023).
+  health:
+    mail:
+      enabled: false
+
+picus:
+  mail:
+    # Sender of the emails sent by the mail module (ADR-023).
+    from: ${PICUS_MAIL_FROM:noreply@picus.local}
+    # Mail microservice endpoint, used by HttpMailService only with the "mail-http" profile.
+    service-url: ${PICUS_MAIL_SERVICE_URL:http://localhost:8081}
+    internal-token: ${PICUS_MAIL_INTERNAL_TOKEN:}
+  # Key of the personal data encryption (ADR-027), 32 bytes in Base64, only from the environment.
+  data-key: ${PICUS_DATA_KEY:}
+  # Without PICUS_DATA_KEY, tests and dev (in-memory H2, lost at every restart) use a random key for the run.
+  # application-prod.yml sets it to false, so production does not start without the key.
+  data-key-ephemeral-allowed: true
+  reporting:
+    # Days after the end of a quarter within which its report can be submitted (ADR-025).
+    deadline-days: 15
+    # OPT quarterly reports have a shorter window, independently from the Operatore one (ADR-034).
+    opt-deadline-days: 7
+  security:
+    # Recipient of the alert sent after 5 denied accesses in 10 minutes by the same user (ADR-029, QS#28).
+    alert-email: ${PICUS_SECURITY_ALERT_EMAIL:admin@banco.it}
+  requests:
+    # Hours before a proposed assignment expires when the provider does not respond (ADR-035).
+    assignment-timeout-hours: 72
+    # Polling interval in milliseconds for the assignment expiration job (ADR-035).
+    assignment-expiration-interval-ms: 60000

@@ -1,0 +1,76 @@
+@startuml cc-view
+title Component & Connector View — interazioni a runtime (aggiornata 16/12/2026)
+
+skinparam componentStyle uml2
+skinparam shadowing false
+
+actor "Amministratore Banco" as Banco
+actor "OPT" as Opt
+actor "Operatore" as Operatore
+
+component "Browser\n(Thymeleaf + htmx)" as Browser
+component "Controller web\n(SecurityConfig: ruoli,\n404 su route riservate)" as Web
+component "Application services\n(use case, transazioni brevi)" as App
+component "Domain\n(stati, regole, porte repository)" as Domain
+component "Repository adapter\n(infrastructure: Jpa* / SpringData*)" as RepoAdapter
+database "DB PostgreSQL/H2" as DB
+
+Banco --> Browser
+Opt --> Browser
+Operatore --> Browser
+Browser --> Web : richieste HTTP
+Web --> App : comandi/query
+App --> Domain
+App --> RepoAdapter : tramite porte del domain
+Domain ..> RepoAdapter : definisce le interfacce
+RepoAdapter --> DB
+
+note right of App
+  Accesso negato su risorsa altrui:
+  WARN + AuditLog ACCESS_DENIED
+  in transazione REQUIRES_NEW (AuditService),
+  risposta 404 uniforme
+end note
+
+component "ExportWorker\n@Async exportExecutor\n(1-2 thread, coda 10, AbortPolicy)" as Worker
+component "Job export persistiti\nIN_CORSO / PRONTO / FALLITO" as Jobs
+component "Formatter CSV/XLSX\n(streaming SXSSF, scrive sullo stream)" as Formatter
+component "File storage (files.api)\nbytea su DB" as Files
+
+App --> Jobs : POST export (job + AFTER_COMMIT)
+Jobs ..> Worker : evento post-commit
+Worker --> RepoAdapter : lettura paginata schede APPROVATA
+Worker --> Formatter : genera lo stream
+Worker --> Files : salva il file generato
+Worker --> App : marca PRONTO / FALLITO
+
+component "Listener post-commit + @Async\n(credenziali, reset password)\nsu applicationTaskExecutor" as Listeners
+component "HttpMailService\n(adapter, profilo mail-http)" as HttpMail
+component "SmtpMailService\n(in-process, default, profili diversi da mail-http)" as SmtpMail
+component "mail-service standalone\nPOST /internal/mail/send" as MailSvc
+cloud "SMTP server\n(Mailpit in dev)" as Smtp
+
+App --> Listeners : eventi AFTER_COMMIT
+Listeners --> HttpMail : solo con profilo mail-http
+Listeners --> SmtpMail : altrimenti (default, in-process)
+HttpMail --> MailSvc : REST (retry su errori transitori)
+MailSvc --> Smtp
+SmtpMail --> Smtp
+
+component "AuditService\n(soglia: 5 ACCESS_DENIED / 10 min)" as AuditSvc
+App --> AuditSvc : eventi ACCESS_DENIED
+AuditSvc --> HttpMail : alert email (se mail-http)
+AuditSvc --> SmtpMail : alert email (default in-process)
+
+component "NotificationsAdvice\n(elenco campanella, max 10 voci)" as NotifAdvice
+component "Badge advices dei moduli\n(UnreadCount, RequestBadge,\nRejectedReports, BancoReport)" as BadgeAdvices
+NotifAdvice --> App : interroga le NotificationQueryService\n(conteggi ricavati dallo stato, ADR-018)
+BadgeAdvices --> App
+NotifAdvice --> Web : attributi model su ogni pagina
+BadgeAdvices --> Web : contatori badge in navbar
+
+component "Job schedulati\ncleanup export (24h)\nscadenza incarichi (ADR-035)" as JobsCron
+JobsCron --> DB
+JobsCron --> Files : eliminazione file scaduti
+
+@enduml

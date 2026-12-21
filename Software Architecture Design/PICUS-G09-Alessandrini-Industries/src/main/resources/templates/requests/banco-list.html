@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PICUS - Richieste ricevute</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/stylesheet.css" th:href="@{/css/stylesheet.css}">
+    <th:block th:replace="~{fragments/picus-chrome :: pwaHead}"></th:block>
+    <script th:replace="~{fragments/picus-chrome :: themeInitScript}"></script>
+</head>
+<body class="dashboard-body">
+
+<div th:replace="~{fragments/picus-chrome :: navbar('richieste-banco')}"></div>
+
+<main class="req-main">
+    <section class="req-card">
+        <div class="req-list-top">
+            <div>
+                <h1 class="req-title">Richieste ricevute</h1>
+                <p class="req-subtitle">Richieste di servizio inviate dalle sedi OPT, dalla più recente</p>
+            </div>
+        </div>
+
+        <div th:if="${successMessage}" class="cat-alert cat-alert-success" role="status" th:text="${successMessage}"></div>
+        <div th:if="${errorMessage}" class="cat-alert cat-alert-error" role="alert" th:text="${errorMessage}"></div>
+
+        <div th:if="${requesterId != null}" class="banco-filter-banner">
+            <span>Stai vedendo solo le richieste di una OPT.</span>
+            <a th:href="@{/banco/richieste}" class="banco-btn-secondary">Mostra tutte</a>
+        </div>
+
+        <div th:if="${#lists.isEmpty(requests)}" class="req-empty-state">
+            Nessuna richiesta ricevuta.
+        </div>
+
+        <section th:unless="${#lists.isEmpty(requests)}" class="req-list-section">
+            <div class="req-list-header banco-req-list-header" role="row">
+                <div>Data invio</div>
+                <div>OPT richiedente</div>
+                <div>Misura</div>
+                <div>Beneficiario</div>
+                <div class="req-col-center">Stato</div>
+                <div class="req-col-center">Azioni</div>
+            </div>
+
+            <div class="cat-list-body">
+                <div th:each="req : ${requests}" class="req-row banco-req-row">
+                    <div class="req-cell-date"
+                         th:text="${#temporals.format(req.createdAt(), 'dd/MM/yyyy HH:mm')}">25/11/2026 10:00</div>
+
+                    <div class="banco-requester-cell">
+                        <a th:href="@{/banco/richieste(requesterId=${req.requesterId()})}"
+                           class="banco-requester-link"
+                           th:text="${req.requesterName()}"
+                           title="Mostra solo le richieste di questa OPT">OPT Aversa</a>
+                        <div class="banco-requester-city" th:text="${req.requesterCity()}">Aversa (CE)</div>
+                    </div>
+
+                    <div class="cat-cell-name" th:text="${req.measureName()}">Sostegno psicologico</div>
+
+                    <div class="req-cell-beneficiary">
+                        <span th:text="${req.beneficiaryType().getLabel()}">Persona singola</span>
+                        <span th:if="${req.householdSize() != null}"
+                              th:text="' (' + ${req.householdSize()} + ' componenti)'"></span>
+                    </div>
+
+                    <div class="banco-status-cell">
+                        <div th:replace="~{requests/banco-fragments :: picusStatusBadge(${req.status().name()}, ${req.hasActiveAssignment()}, ${req.outcome() != null and req.outcome().name() == 'NON_EROGATA'})}"></div>
+                        <!-- US#93: dopo un rifiuto o una rinuncia dell'erogatore la richiesta va inoltrata a un nuovo erogatore -->
+                        <div th:if="${req.status().name() == 'IN_ATTESA'}"
+                             class="banco-status-sub"
+                             th:text="${req.hasActiveAssignment()} ? 'In attesa di risposta dell\'erogatore' : (${req.awaitingReassignment()} ? 'Da riassegnare' : 'Da assegnare')">Da assegnare</div>
+                        <!-- US#92: esito registrato dall'erogatore per le richieste completate -->
+                        <div th:if="${req.status().name() == 'COMPLETATA' and req.outcome() != null}"
+                             class="banco-status-sub"
+                             th:text="${req.outcome().getLabel()}">Erogata</div>
+                    </div>
+
+                    <div class="req-cell-actions">
+                        <a th:href="@{/banco/richieste/{id}(id=${req.id()})}" class="banco-btn-detail">Dettaglio</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </section>
+</main>
+
+<div th:replace="~{fragments/picus-chrome :: footer}"></div>
+<th:block th:replace="~{fragments/picus-chrome :: userMenuScript}"></th:block>
+
+</body>
+</html>

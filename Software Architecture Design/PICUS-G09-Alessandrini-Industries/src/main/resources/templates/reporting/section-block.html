@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--
+  Singolo blocco-sezione della scheda (US#37): stesso <form> di prima, con la sua
+  rotta POST /schede/{id}/sezioni/{n} e lo stesso salvataggio bozza via htmx.
+  La pagina di compilazione (reporting/section) li impila uno sotto l'altro:
+  il fragment "sectionBlock" riceve il numero del blocco e fino a quale sezione
+  è visibile; "sectionBlockForModel" è il punto di rientro per la risposta htmx
+  del controller, che conosce solo la sezione appena salvata (dal modello).
+-->
+<section th:fragment="sectionBlock(section, upTo)"
+         class="rep-section-block"
+         th:id="'rep-section-' + ${section}"
+         th:data-rep-section="${section}"
+         th:data-section-complete="${report.sectionComplete(section)}"
+         th:classappend="${upTo != null and section == upTo} ? 'rep-section-current'"
+         th:hidden="${upTo != null and section > upTo}">
+
+    <form th:id="'section-form-' + ${section}"
+          method="post" novalidate class="rep-form" th:object="${form}"
+          th:action="@{/schede/{id}/sezioni/{n}(id=${report.id()},n=${section})}"
+          th:attr="hx-post=@{/schede/{id}/sezioni/{n}(id=${report.id()},n=${section})}, hx-target=${'#rep-section-' + section}, data-rep-section=${section}, data-report-id=${report.id()}"
+          hx-trigger="change delay:500ms, submit"
+          hx-swap="outerHTML"
+          hx-sync="this:queue last">
+
+        <h2 class="rep-section-title"
+            th:text="${section + '. ' + sectionTitles[section - 1]}">1. Dati anagrafici</h2>
+
+        <th:block th:if="${section == 1}">
+            <p class="rep-hint">Dati personali dell'Operatore. Sono cifrati e visibili solo a te e al Banco.</p>
+            <div class="rep-grid">
+                <div th:replace="~{reporting/fields :: text('firstName', 'Nome', null)}"></div>
+                <div th:replace="~{reporting/fields :: text('lastName', 'Cognome', null)}"></div>
+                <div th:replace="~{reporting/fields :: text('birthPlace', 'Luogo di nascita', null)}"></div>
+                <div class="comm-field">
+                    <label class="comm-label" for="birthDate">Data di nascita</label>
+                    <input type="date" class="comm-input" th:field="*{birthDate}"
+                           th:classappend="${#fields.hasErrors('birthDate')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{birthDate}"></div>
+                </div>
+                <div th:replace="~{reporting/fields :: text('fiscalCode', 'Codice fiscale', '16 caratteri, ad esempio RSSMRA80A01F839X')}"></div>
+            </div>
+        </th:block>
+
+        <th:block th:if="${section == 2}">
+            <div class="rep-grid">
+                <div th:replace="~{reporting/fields :: choice('operatorType', 'Tipologia di operatore', ${operatorTypes})}"></div>
+                <div th:replace="~{reporting/fields :: choice('contractType', 'Tipologia contrattuale', ${contractTypes})}"></div>
+                <div th:replace="~{reporting/fields :: choice('level', 'Area / livello operatore o equivalente', ${levels})}"></div>
+            </div>
+        </th:block>
+
+        <th:block th:if="${section == 3}">
+            <div class="rep-grid">
+                <div class="comm-field">
+                    <label class="comm-label" for="hourlyCost">Costo orario lordo (€)</label>
+                    <input type="number" min="0" step="0.01" inputmode="decimal" class="comm-input rep-number"
+                           th:field="*{hourlyCost}" th:classappend="${#fields.hasErrors('hourlyCost')} ? 'is-invalid'">
+                    <div class="rep-hint">Cifrato e visibile solo a te e al Banco.</div>
+                    <div class="invalid-feedback" th:errors="*{hourlyCost}"></div>
+                </div>
+                <div th:replace="~{reporting/fields :: number('hours', 'Numero di ore prestate nel trimestre')}"></div>
+            </div>
+        </th:block>
+
+        <th:block th:if="${section == 4}">
+            <p class="rep-hint">Inserisci solo numeri complessivi: nessun dato che permetta di riconoscere una persona.</p>
+            <div class="rep-grid">
+                <div th:replace="~{reporting/fields :: number('households', 'Numero di nuclei familiari incontrati')}"></div>
+                <div th:replace="~{reporting/fields :: number('beneficiaries', 'Numero di destinatari finali')}"></div>
+            </div>
+            <fieldset class="comm-fieldset rep-fieldset">
+                <legend class="comm-label">Per genere</legend>
+                <div class="rep-grid">
+                    <div th:replace="~{reporting/fields :: number('women', 'Donne')}"></div>
+                    <div th:replace="~{reporting/fields :: number('men', 'Uomini')}"></div>
+                    <div th:replace="~{reporting/fields :: total('genderTotal', 'Totale (calcolato)')}"></div>
+                </div>
+            </fieldset>
+            <fieldset class="comm-fieldset rep-fieldset">
+                <legend class="comm-label">Per fascia d'età</legend>
+                <div class="rep-grid">
+                    <div th:replace="~{reporting/fields :: number('under18', 'Meno di 18 anni')}"></div>
+                    <div th:replace="~{reporting/fields :: number('from18to29', 'Da 18 a 29 anni')}"></div>
+                    <div th:replace="~{reporting/fields :: number('from30to64', 'Da 30 a 64 anni')}"></div>
+                    <div th:replace="~{reporting/fields :: number('over64', '65 anni e oltre')}"></div>
+                    <div th:replace="~{reporting/fields :: total('ageTotal', 'Totale (calcolato)')}"></div>
+                </div>
+            </fieldset>
+            <fieldset class="comm-fieldset rep-fieldset">
+                <legend class="comm-label">Per categoria (una persona può rientrare in più categorie)</legend>
+                <div class="rep-grid">
+                    <div th:replace="~{reporting/fields :: number('withDisabilities', 'Persone con disabilità')}"></div>
+                    <div th:replace="~{reporting/fields :: number('thirdCountryNationals', 'Cittadini di paesi terzi')}"></div>
+                    <div th:replace="~{reporting/fields :: number('foreignersAndMinorities', 'Stranieri e minoranze')}"></div>
+                    <div th:replace="~{reporting/fields :: number('homeless', 'Senza dimora')}"></div>
+                </div>
+            </fieldset>
+        </th:block>
+
+        <th:block th:if="${section == 5}">
+            <div class="rep-grid">
+                <div th:replace="~{reporting/fields :: number('householdsToPublicServices', 'Nuclei accompagnati ai servizi pubblici')}"></div>
+                <div th:replace="~{reporting/fields :: number('householdsToPrivateServices', 'Nuclei accompagnati ai servizi privati')}"></div>
+            </div>
+        </th:block>
+
+        <p class="rep-saved" role="status">
+            Bozza salvata alle <span th:text="${#temporals.format(report.updatedAt(), 'HH:mm:ss')}">10:15:00</span>
+        </p>
+
+        <div class="rep-actions">
+            <button type="submit" name="nav" value="prev" class="rep-secondary-btn"
+                    th:text="${section == 1} ? 'Torna alle schede' : 'Indietro'">Indietro</button>
+            <button type="submit" name="nav" value="next" class="comm-submit-btn"
+                    th:title="${!report.sectionComplete(section)} ? 'Completa tutti i campi di questa sezione per continuare' : null"
+                    th:text="${section == 5} ? 'Salva e vai al riepilogo' : 'Continua'">Continua</button>
+        </div>
+    </form>
+</section>
+
+<!--/* Risposta htmx: il blocco della sezione appena salvata, dal modello del controller. */-->
+<th:block th:fragment="sectionBlockForModel">
+    <section th:replace="~{reporting/section-block :: sectionBlock(${section}, ${section})}"></section>
+</th:block>
+
+</body>
+</html>

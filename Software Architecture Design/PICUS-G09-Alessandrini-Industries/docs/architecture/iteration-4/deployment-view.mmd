@@ -1,0 +1,32 @@
+flowchart LR
+    user["Browser<br/>Banco · OPT · Operatore"]
+    admin["Gestore tecnico<br/>email di allarme"]
+
+    subgraph SRV["Server PICUS · docker compose --profile deploy (ADR-033)"]
+        proxy["proxy · Nginx<br/>unico ingresso<br/>pagina di manutenzione su 502/503/504<br/>/actuator/health solo dal monitor"]
+        app["app · picus.jar<br/>Spring Boot (ADR-001, ADR-002)<br/>/actuator/health"]
+        db[("postgres · PostgreSQL 18<br/>dati e file (ADR-004, ADR-031)")]
+        backup["backup · pg_dump ogni ora<br/>cifrato con gpg"]
+    end
+
+    subgraph MON["Altro nodo"]
+        kuma["Uptime Kuma<br/>controllo ogni 60 s<br/>allarme dopo 2 errori"]
+    end
+
+    subgraph STO["Storage separato"]
+        dumps[("PICUS_BACKUP_DIR<br/>48 orari · 30 giornalieri")]
+    end
+
+    keys["PICUS_DATA_KEY · PICUS_BACKUP_PASSPHRASE<br/>custodite a parte (ADR-027)"]
+
+    user -->|HTTP| proxy
+    proxy -->|HTTP :8080| app
+    app -->|JDBC| db
+    backup -->|pg_dump| db
+    backup -->|dump cifrati| dumps
+    kuma -->|GET /actuator/health| proxy
+    kuma -->|SMTP| admin
+    keys -.->|ripristino, docs/runbook-ripristino.md| app
+
+    note["Tutti i container: restart unless-stopped"]
+    SRV --- note

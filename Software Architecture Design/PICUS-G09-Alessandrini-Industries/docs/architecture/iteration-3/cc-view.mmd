@@ -1,0 +1,95 @@
+flowchart LR
+    user["Browser<br/>Banco · OPT · Operatore<br/>Thymeleaf + Leaflet"]
+    osm["OpenStreetMap<br/>tile della mappa"]
+    osrm["OSRM pubblico<br/>distanza su strada (US#18)"]
+
+    subgraph JVM["processo PICUS · Spring Boot (ADR-001, ADR-002)"]
+        sec["Spring Security filter chain<br/>form login + sessione HTTP<br/>regole per prefisso (ADR-008, ADR-021)"]
+        lal["LoginAttemptListener<br/>5 errori → blocco 15 min (US#5)"]
+        mvc["DispatcherServlet<br/>@PreAuthorize sui controller<br/>ControllerAdvice per i badge"]
+        loader["CampaniaMunicipalityDatasetLoader<br/>all'avvio, solo se la tabella è vuota"]
+
+        subgraph IDC["identity"]
+            id_web["Login · Dashboard<br/>RoleBasedSuccessHandler"]
+            id_app["PicusUserDetailsService<br/>CurrentUserProviderImpl<br/>IdentityService"]
+            id_rep["repository UserAccount"]
+        end
+
+        subgraph CATC["catalog"]
+            cat_web["CatalogController /catalogo<br/>CatalogAdminController /banco/catalogo/**"]
+            cat_app["CatalogService"]
+            cat_rep["repository SupportMeasure"]
+        end
+
+        subgraph ORGC["organizations"]
+            org_web["ErogatoriController /banco/erogatori/**<br/>OperatoreAvailabilityController /calendario/**<br/>RecipientNameAdvice"]
+            org_app["OrganizationService<br/>ricerca, prossimità (ADR-019),<br/>disponibilità (ADR-015)"]
+            org_rep["repository Recipient · Municipality"]
+        end
+
+        subgraph REQC["requests"]
+            req_web["RequesterRequestController /richieste/**<br/>BancoRequestController /banco/richieste/**<br/>ProviderAssignmentController /incarichi/**<br/>RequestBadgeAdvice"]
+            req_app["RequestService<br/>ciclo di vita (ADR-017)"]
+            req_rep["repository ServiceRequest"]
+        end
+
+        subgraph COMMC["communications"]
+            comm_web["CommunicationController /banco/comunicazioni/**<br/>InboxController /comunicazioni/**<br/>UnreadCountAdvice"]
+            comm_app["CommunicationService<br/>+ RecipientSelector (ADR-011)"]
+            comm_rep["repository Communication · ReadReceipt"]
+        end
+
+        log["log applicativo<br/>WARN accesso negato · INFO inesistente"]
+    end
+
+    csv[["municipalities-campania.csv<br/>nel jar"]]
+    db[("PostgreSQL (prod)<br/>H2 in memoria (dev)")]
+
+    user <-->|"HTTP: pagine HTML, form, cookie di sessione"| sec
+    user -.->|"HTTPS GET tile"| osm
+    user -.->|"HTTPS GET /route (fetch)"| osrm
+    sec -->|"verifica credenziali"| id_app
+    sec -.->|"evento login fallito / riuscito"| lal
+    lal -->|"aggiorna i tentativi"| id_rep
+    sec -->|"richiesta autenticata e autorizzata"| mvc
+    mvc --> id_web
+    mvc --> cat_web
+    mvc --> org_web
+    mvc --> req_web
+    mvc --> comm_web
+
+    id_web --> id_app
+    cat_web --> cat_app
+    org_web --> org_app
+    req_web --> req_app
+    comm_web --> comm_app
+
+    req_app -->|"RecipientQueryService"| org_app
+    req_app ==>|"AvailabilityReservationService<br/>reserve / release, stessa transazione (ADR-020)"| org_app
+    req_app -->|"CatalogQueryService"| cat_app
+    comm_app -->|"RecipientQueryService"| org_app
+    comm_app -->|"CatalogQueryService"| cat_app
+    org_app -->|"CatalogQueryService"| cat_app
+    comm_web & comm_app & org_web & org_app & req_web & req_app -->|"CurrentUserProvider"| id_app
+
+    id_app --> id_rep
+    cat_app --> cat_rep
+    org_app --> org_rep
+    req_app -->|"@Version, lock ottimistico"| req_rep
+    comm_app -->|"una transazione per invio (ADR-010)"| comm_rep
+    comm_app -.->|"SLF4J (ADR-012, QS#28)"| log
+    req_app -.->|"SLF4J (ADR-021)"| log
+
+    csv -.->|"letto all'avvio"| loader
+    loader --> org_rep
+
+    id_rep & cat_rep & org_rep & req_rep & comm_rep -->|"JDBC"| db
+
+    classDef web fill:#DAE8FC,stroke:#6C8EBF,color:#1A3A5F
+    classDef app fill:#FFF2CC,stroke:#D6B656,color:#5C4A0B
+    classDef inf fill:#FAE3D9,stroke:#D79B6E,color:#712B13
+    classDef ext fill:#F1EFE8,stroke:#888780,color:#2C2C2A
+    class user,db,log,osm,osrm,csv ext
+    class sec,mvc,id_web,cat_web,org_web,req_web,comm_web web
+    class id_app,cat_app,org_app,req_app,comm_app app
+    class lal,loader,id_rep,cat_rep,org_rep,req_rep,comm_rep inf

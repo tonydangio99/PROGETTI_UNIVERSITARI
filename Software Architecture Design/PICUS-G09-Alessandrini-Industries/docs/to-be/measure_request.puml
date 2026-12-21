@@ -1,0 +1,89 @@
+@startuml Processo_ToBe_PICUS
+skinparam shadowing false
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam NoteBackgroundColor #F1F3F4
+skinparam NoteBorderColor #5F6368
+title Processo To-Be PICUS - Richiesta di una misura
+
+|#E8F0FE|OPT Richiedente|
+|#FCE8E6|Banco Alimentare|
+|#E6F4EA|OPT / Operatore Erogatore|
+
+' ===== Flusso principale =====
+|OPT Richiedente|
+start
+:Seleziona la misura dal catalogo attivo;
+:Compila e invia la richiesta
+(tipo beneficiario, n. componenti, dettagli facoltativi)
+//nessun dato personale dell'assistito//;
+note right: Stato: **IN ATTESA**
+
+|Banco Alimentare|
+:Vede la richiesta nella propria coda (badge);
+
+repeat
+  :Cerca gli erogatori
+  (filtri: misura offerta, disponibilità, vicinanza);
+  if (C'è un erogatore idoneo?) then (No)
+    :Rifiuta la richiesta
+    con motivazione obbligatoria;
+    note right
+      Stato: **RIFIUTATA**
+      la motivazione è visibile
+      alla OPT richiedente
+    end note
+    stop
+  else (Sì)
+    :Propone l'incarico all'erogatore scelto;
+    note right
+      Incarico **PROPOSTO**,
+      la richiesta resta IN ATTESA
+    end note
+  endif
+
+  |OPT / Operatore Erogatore|
+  :Vede l'incarico nella propria coda (badge);
+backward:Rifiuta l'incarico
+//torna nella coda del Banco;//
+//la OPT richiedente non lo vede//;
+repeat while (Accetta l'incarico?) is (No) not (Sì)
+
+:Sceglie uno slot libero della propria disponibilità
+e la modalità: in presenza (luogo, referente)
+o a distanza (link videochiamata);
+note right
+  Stato: **PROGRAMMATA**
+  slot prenotato
+end note
+
+|OPT Richiedente|
+:Vede la richiesta "Accettata"
+con i dati dell'appuntamento (badge);
+:Comunica i dettagli offline
+all'assistito e lo accompagna;
+
+|OPT / Operatore Erogatore|
+:Eroga la misura;
+note right: Stato: **COMPLETATA**
+stop
+
+' ===== Annullamento (possibile in IN ATTESA o PROGRAMMATA) =====
+|OPT Richiedente|
+start
+note left
+  In qualsiasi momento,
+  se la richiesta è
+  IN ATTESA o PROGRAMMATA
+end note
+split
+  :Annulla la richiesta;
+split again
+  |Banco Alimentare|
+  :Annulla la richiesta;
+end split
+:Ritira l'incarico attivo
+e libera l'eventuale slot prenotato;
+note right: Stato: **ANNULLATA**
+stop
+
+@enduml

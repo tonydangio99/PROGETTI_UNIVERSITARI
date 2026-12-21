@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PICUS - Scheda trimestrale</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/stylesheet.css" th:href="@{/css/stylesheet.css}">
+    <!--/* htmx served by the application, not by a CDN (ADR-026). */-->
+    <script src="/webjars/htmx.org/2.0.4/dist/htmx.min.js" th:src="@{/webjars/htmx.org/2.0.4/dist/htmx.min.js}" defer></script>
+    <th:block th:replace="~{fragments/picus-chrome :: pwaHead}"></th:block>
+    <script th:replace="~{fragments/picus-chrome :: themeInitScript}"></script>
+</head>
+<body class="dashboard-body">
+
+<div th:replace="~{fragments/picus-chrome :: navbar('schede')}"></div>
+
+<main class="comm-main">
+    <section class="comm-card">
+        <div class="comm-header">
+            <h1 class="comm-title">Scheda trimestrale</h1>
+            <p class="comm-subtitle" th:text="${report.periodLabel()}">Ottobre - Novembre - Dicembre 2026</p>
+        </div>
+
+        <!--/*
+            Stacked sections on a single page: every block keeps its own form and POST to
+            /schede/{id}/sezioni/{n} (ADR-026), so autosave and the no-JavaScript redirect
+            still work. Blocks after the requested section start out hidden; with JavaScript
+            "Continua" saves the current block and reveals the next one below it (script at
+            the bottom), without JavaScript the redirect to the next section reveals it on load.
+        */-->
+        <div id="section-panel" th:fragment="panel">
+            <div th:replace="~{reporting/fields :: progress(${report}, ${section})}"></div>
+            <div th:replace="~{reporting/fields :: rejection(${report})}"></div>
+
+            <p class="rep-hint rep-intro">
+                Compila una sezione alla volta: quando tutti i campi sono compilati, premi
+                &laquo;Continua&raquo; e la sezione successiva comparirà qui sotto. Le sezioni
+                già compilate restano visibili e modificabili; la bozza si salva
+                automaticamente a ogni modifica.
+            </p>
+
+            <div class="rep-sections">
+                <th:block th:each="n : ${#numbers.sequence(1, 5)}">
+                    <div th:replace="~{reporting/section-block :: sectionBlock(${n}, ${section})}"></div>
+                </th:block>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{fragments/picus-chrome :: footer}"></div>
+<th:block th:replace="~{fragments/picus-chrome :: userMenuScript}"></th:block>
+
+<script>
+    // Progressive reveal of the next section block.
+    // htmx saves the current block both on change (autosave) and on submit ("Continua"/"Indietro");
+    // only a submit with nav=next/prev moves the view, so the autosave never scrolls the page.
+    // Without htmx/JavaScript the buttons are normal submits with a redirect (ADR-026).
+    // The "Continua" button's grey/ready look comes from the server-rendered
+    // data-section-complete attribute (CSS in stylesheet.css), never from JS
+    // toggling it: after an autosave swap the fresh button is already painted
+    // in the right state, so it cannot flash on and off while typing.
+    (function () {
+        var pendingNav = null;
+        var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        function blockOf(n) {
+            return document.getElementById('rep-section-' + n);
+        }
+
+        // Reflect each block's server-rendered completeness on its stepper dot.
+        function syncStepper() {
+            var items = document.querySelectorAll('.rep-progress ol > li');
+            document.querySelectorAll('.rep-section-block').forEach(function (block) {
+                var item = items[parseInt(block.getAttribute('data-rep-section'), 10) - 1];
+                if (!item) {
+                    return;
+                }
+                var complete = block.getAttribute('data-section-complete') === 'true';
+                item.classList.toggle('rep-step-done', complete);
+                var check = item.querySelector('.rep-step-check');
+                if (check) {
+                    check.textContent = complete ? '✓' : '';
+                }
+            });
+        }
+
+        // Seamless autosave: instead of swapping the whole block (which visibly
+        // reloads the section and drops focus/caret), patch only the dynamic bits
+        // of the existing DOM from the returned fragment: field values and validity
+        // classes, per-field errors, computed totals, saved-at time, the section
+        // completeness flag (which drives the "Continua" look via CSS) and the
+        // button tooltip. The focused field is never rewritten. Submit requests
+        // (Continua/Indietro) keep the normal swap + reveal flow below.
+        function patchAutosavedBlock(target, serverResponse) {
+            if (!target || typeof serverResponse !== 'string') {
+                return false;
+            }
+            var template = document.createElement('template');
+            template.innerHTML = serverResponse;
+            var newSection = template.content.querySelector('.rep-section-block');
+            if (!newSection) {
+                return false;
+            }
+
+            target.dataset.sectionComplete = newSection.dataset.sectionComplete;
+
+            newSection.querySelectorAll('input[id], select[id], textarea[id], output[id]').forEach(function (newEl) {
+                var oldEl = target.querySelector('[id="' + newEl.id + '"]');
+                if (!oldEl) {
+                    return;
+                }
+                if (document.activeElement !== oldEl) {
+                    if (newEl.type === 'checkbox' || newEl.type === 'radio') {
+                        oldEl.checked = newEl.checked;
+                    } else {
+                        oldEl.value = newEl.value;
+                    }
+                }
+                oldEl.classList.toggle('is-invalid', newEl.classList.contains('is-invalid'));
+            });
+
+            var oldErrors = target.querySelectorAll('.invalid-feedback');
+            var newErrors = newSection.querySelectorAll('.invalid-feedback');
+            oldErrors.forEach(function (el, i) {
+                if (newErrors[i]) {
+                    el.textContent = newErrors[i].textContent;
+                }
+            });
+
+            var oldTotals = target.querySelectorAll('.rep-total');
+            var newTotals = newSection.querySelectorAll('.rep-total');
+            oldTotals.forEach(function (el, i) {
+                if (newTotals[i]) {
+                    el.className = newTotals[i].className;
+                }
+            });
+
+            var oldTime = target.querySelector('.rep-saved span');
+            var newTime = newSection.querySelector('.rep-saved span');
+            if (oldTime && newTime) {
+                oldTime.textContent = newTime.textContent;
+            }
+
+            var oldBtn = target.querySelector('button[value="next"]');
+            var newBtn = newSection.querySelector('button[value="next"]');
+            if (oldBtn && newBtn) {
+                if (newBtn.title) {
+                    oldBtn.title = newBtn.title;
+                } else {
+                    oldBtn.removeAttribute('title');
+                }
+            }
+
+            syncStepper();
+            return true;
+        }
+
+        document.addEventListener('htmx:beforeSwap', function (event) {
+            var detail = event.detail || {};
+            var triggering = detail.requestConfig && detail.requestConfig.triggeringEvent;
+            if (triggering && triggering.type === 'change'
+                    && patchAutosavedBlock(detail.target, detail.serverResponse)) {
+                detail.shouldSwap = false;
+            }
+        });
+
+        function focusFirstProblem(block) {
+            var problem = block.querySelector('.is-invalid') ||
+                block.querySelector('input:not([type="hidden"]):invalid, select:invalid');
+            var target = problem || block.querySelector('input:not([type="hidden"]), select, textarea');
+            if (target) {
+                target.focus({preventScroll: true});
+            }
+        }
+
+        function markCurrent(n) {
+            document.querySelectorAll('.rep-section-block').forEach(function (block) {
+                block.classList.toggle('rep-section-current', block.getAttribute('data-rep-section') === String(n));
+            });
+            document.querySelectorAll('.rep-progress ol > li').forEach(function (item, index) {
+                item.classList.toggle('rep-step-current', index === n - 1);
+            });
+        }
+
+        function scrollToSection(n, focusFirst) {
+            var block = blockOf(n);
+            if (!block) {
+                return;
+            }
+            block.hidden = false;
+            markCurrent(n);
+            block.scrollIntoView({behavior: reducedMotion ? 'auto' : 'smooth', block: 'start'});
+            if (focusFirst) {
+                var first = block.querySelector('input:not([type="hidden"]), select, textarea');
+                if (first) {
+                    first.focus({preventScroll: true});
+                }
+            }
+        }
+
+        function revealSection(n) {
+            var block = blockOf(n);
+            if (!block) {
+                return;
+            }
+            block.hidden = false;
+            block.classList.remove('rep-section-revealed');
+            void block.offsetWidth;
+            block.classList.add('rep-section-revealed');
+            scrollToSection(n, true);
+        }
+
+        function handleAction(action) {
+            if (action.nav === 'prev') {
+                if (action.section <= 1) {
+                    window.location.href = '/schede';
+                } else {
+                    scrollToSection(action.section - 1, false);
+                }
+                return;
+            }
+            if (action.section >= 5) {
+                window.location.href = '/schede/' + action.reportId + '/riepilogo';
+                return;
+            }
+            revealSection(action.section + 1);
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            syncStepper();
+            var current = document.querySelector('.rep-section-current');
+            if (current && current.getAttribute('data-rep-section') !== '1') {
+                scrollToSection(parseInt(current.getAttribute('data-rep-section'), 10), false);
+            }
+        });
+
+        // After a submit swap the fresh block already carries the server's
+        // completeness verdict (data-section-complete drives the "Continua" look via
+        // CSS): only the stepper dot needs refreshing here. Autosaves are patched
+        // in place above (beforeSwap) and never get this far.
+        document.addEventListener('htmx:afterSwap', function () {
+            syncStepper();
+        });
+
+        document.addEventListener('submit', function (event) {
+            var form = event.target;
+            if (!form || !form.getAttribute || !form.getAttribute('data-rep-section')) {
+                return;
+            }
+            var submitter = event.submitter;
+            var nav = submitter && submitter.name === 'nav' ? submitter.value : 'next';
+            pendingNav = {
+                section: parseInt(form.getAttribute('data-rep-section'), 10),
+                nav: nav,
+                reportId: form.getAttribute('data-report-id')
+            };
+        }, true);
+
+        // htmx fires afterSwap before afterRequest, and the swap target is only this block,
+        // so by afterRequest the saved block is already in the page: reveal/scroll from here.
+        document.addEventListener('htmx:afterRequest', function (event) {
+            if (!pendingNav) {
+                return;
+            }
+            var detail = event.detail || {};
+            var triggering = detail.requestConfig && detail.requestConfig.triggeringEvent;
+            if (triggering && triggering.type && triggering.type !== 'submit') {
+                return;
+            }
+            var xhr = detail.xhr;
+            var action = pendingNav;
+            pendingNav = null;
+            if (!detail.successful || (xhr && xhr.getResponseHeader('HX-Redirect'))) {
+                return;
+            }
+            // The server has the last word: "Continua" advances only if the saved
+            // block is complete (all fields compiled and valid, data-section-complete).
+            // Otherwise stay on the block, which now shows what is still missing.
+            if (action.nav === 'next') {
+                var block = blockOf(action.section);
+                if (block && block.getAttribute('data-section-complete') === 'false') {
+                    markCurrent(action.section);
+                    block.scrollIntoView({behavior: reducedMotion ? 'auto' : 'smooth', block: 'start'});
+                    focusFirstProblem(block);
+                    return;
+                }
+            }
+            handleAction(action);
+        });
+    })();
+</script>
+</body>
+</html>

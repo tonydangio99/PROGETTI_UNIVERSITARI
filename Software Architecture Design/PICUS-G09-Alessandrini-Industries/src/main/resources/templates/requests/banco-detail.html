@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PICUS - Dettaglio richiesta</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/stylesheet.css}">
+    <th:block th:replace="~{fragments/picus-chrome :: pwaHead}"></th:block>
+    <script th:replace="~{fragments/picus-chrome :: themeInitScript}"></script>
+</head>
+<body class="dashboard-body">
+
+<div th:replace="~{fragments/picus-chrome :: navbar('richieste-banco')}"></div>
+
+<main class="banco-detail-main" th:with="s=${request.summary()}">
+
+    <!-- Link ritorno -->
+    <a th:href="@{/banco/richieste}" class="banco-detail-back">&larr; Tutte le richieste</a>
+
+    <!-- Intestazione: nome misura + status badge -->
+    <div class="banco-detail-header">
+        <h1 class="banco-detail-title" th:text="${s.measureName()}">Sostegno psicologico</h1>
+        <div th:replace="~{requests/banco-fragments :: picusStatusBadge(${s.status().name()}, ${s.hasActiveAssignment()}, ${s.outcome() != null and s.outcome().name() == 'NON_EROGATA'})}"></div>
+    </div>
+
+    <!-- Alert di successo / errore -->
+    <div th:if="${successMessage}" class="banco-detail-alert banco-detail-alert-ok" role="status" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="banco-detail-alert banco-detail-alert-err" role="alert" th:text="${errorMessage}"></div>
+
+    <!-- Griglia info: Richiesta + Appuntamento -->
+    <div class="banco-detail-cards">
+
+        <!-- Card Richiesta -->
+        <section class="banco-detail-card">
+            <h2 class="banco-detail-card-title">Richiesta</h2>
+            <dl class="banco-detail-dl">
+                <dt>OPT richiedente</dt>
+                <dd>
+                    <a th:href="@{/banco/richieste(requesterId=${s.requesterId()})}"
+                       class="banco-detail-link"
+                       th:text="${s.requesterName()}">OPT Aversa</a>
+                    <div class="banco-detail-sub" th:text="${s.requesterCity()}">Aversa (CE)</div>
+                </dd>
+
+                <dt>Beneficiario</dt>
+                <dd>
+                    <span th:text="${s.beneficiaryType().getLabel()}">Persona singola</span>
+                    <span th:if="${s.householdSize() != null}"
+                          th:text="' (' + ${s.householdSize()} + ' componenti)'"></span>
+                </dd>
+
+                <dt>Data invio</dt>
+                <dd th:text="${#temporals.format(s.createdAt(), 'dd/MM/yyyy HH:mm')}">25/11/2026 10:00</dd>
+
+                <dt>Ultimo cambio di stato</dt>
+                <dd th:text="${#temporals.format(s.lastStatusChangeAt(), 'dd/MM/yyyy HH:mm')}">25/11/2026 10:00</dd>
+
+                <dt>Telefono OPT richiedente</dt>
+                <dd>
+                    <span th:if="${s.requesterPhone() != null}" th:text="${s.requesterPhone()}">081-5550101</span>
+                    <span th:if="${s.requesterPhone() == null}" class="banco-detail-muted">—</span>
+                </dd>
+
+                <dt>Dettagli</dt>
+                <dd>
+                    <span th:if="${request.details() != null}"
+                          class="banco-detail-notes"
+                          th:text="${request.details()}">Dettagli richiesta</span>
+                    <span th:if="${request.details() == null}" class="banco-detail-muted">—</span>
+                </dd>
+
+                <th:block th:if="${request.rejectionReason() != null}">
+                    <dt>Motivazione del rifiuto</dt>
+                    <dd class="banco-detail-danger" th:text="${request.rejectionReason()}">Motivazione</dd>
+                </th:block>
+            </dl>
+        </section>
+
+        <!-- Card Appuntamento (se presente) -->
+        <section class="banco-detail-card"
+                 th:if="${request.appointment() != null}"
+                 th:with="a=${request.appointment()}">
+            <h2 class="banco-detail-card-title">Appuntamento</h2>
+            <div class="banco-detail-appt">
+                <div>
+                    <span th:text="${#temporals.format(a.date(), 'dd/MM/yyyy')}"></span>
+                    <span th:text="${#temporals.format(a.startTime(), 'HH:mm')} + ' - ' + ${#temporals.format(a.endTime(), 'HH:mm')}"></span>
+                    (<span th:text="${a.modality().getLabel()}"></span>)
+                </div>
+                <div th:if="${a.modality().name() == 'PRESENZA'}">
+                    Luogo: <span th:text="${a.location()}"></span> · Referente: <span th:text="${a.contactPerson()}"></span>
+                </div>
+                <div th:if="${a.modality().name() == 'DISTANZA'}">
+                    Collegamento: <span th:text="${a.videoCallLink()}"></span>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Azioni del Banco: US#38 (assegnazione), US#39 (rifiuto), US#29 (annullamento) -->
+    <section id="banco-actions" class="banco-detail-card banco-detail-actions-card"
+             th:if="${s.status().name() == 'IN_ATTESA' or s.status().name() == 'PROGRAMMATA'}">
+        <h2 class="banco-detail-card-title">Azioni sulla richiesta</h2>
+
+        <!-- US#38: assegnazione a un erogatore idoneo (solo se IN_ATTESA senza incarico attivo) -->
+        <th:block th:if="${s.status().name() == 'IN_ATTESA' and !s.hasActiveAssignment()}">
+            <!-- US#93, ADR-032: richiesta tornata in attesa dopo il rifiuto o la rinuncia di un erogatore -->
+            <div th:if="${s.awaitingReassignment()}" class="banco-filter-banner" role="note">
+                <span>Un erogatore ha rifiutato o ha rinunciato all'incarico: scegli un nuovo erogatore.
+                    Motivazioni e date sono nello storico degli incarichi.</span>
+            </div>
+            <div th:unless="${#lists.isEmpty(assignableProviders)}" class="banco-detail-assign-layout">
+                <form id="assign-form" method="post"
+                      th:action="@{/banco/richieste/{id}/assegna(id=${s.id()})}" class="banco-detail-assign-form">
+                    <label class="banco-detail-form-label" for="providerId">Erogatore</label>
+                    <select class="banco-detail-select" id="providerId" name="providerId" required
+                            th:data-origin-lat="${requesterLocation?.latitude()}"
+                            th:data-origin-lng="${requesterLocation?.longitude()}">
+                        <option value="" selected disabled>Scegli un erogatore…</option>
+                        <option th:each="p : ${assignableProviders}" th:value="${p.id()}"
+                                th:with="label=${p.name()} + ' · ' + ${p.typeLabel()} + ' · ' + ${p.city()} + ${p.previousOutcomeLabel() != null ? ' · ' + p.previousOutcomeLabel() : ''}"
+                                th:data-label="${label}"
+                                th:data-lat="${p.location()?.latitude()}"
+                                th:data-lng="${p.location()?.longitude()}"
+                                th:text="${label} + ' (' + ${p.formattedDistance()} + ')'">
+                            Dr. Rossi · Operatore · Napoli (NA) (14,5 km)
+                        </option>
+                    </select>
+                    <button type="submit" class="banco-detail-btn-primary">Assegna</button>
+                </form>
+
+                <!-- Calendario disponibilità dell'erogatore selezionato: stesso componente della
+                     pagina "Ricerca OPT & Operatori" (endpoint /banco/erogatori/{id}/calendario),
+                     mostrato inline nello spazio a destra del form quando si sceglie un erogatore. -->
+                <aside id="assignCalendarPanel" class="banco-detail-assign-calendar" hidden
+                       aria-labelledby="assignCalendarTitle">
+                    <div class="org-cal-modal-header">
+                        <div>
+                            <h3 class="banco-detail-assign-calendar-title" id="assignCalendarTitle">Calendario Disponibilità</h3>
+                            <p class="org-cal-modal-subtitle">Seleziona un giorno per visualizzare gli slot orari</p>
+                        </div>
+                    </div>
+
+                    <div class="org-cal-modal-body">
+                        <div class="org-cal-left">
+                            <div class="org-cal-nav">
+                                <button type="button" class="banco-btn-secondary" id="assignCalendarPrevMonth">&laquo; Prec</button>
+                                <span class="org-cal-month-label" id="assignCalendarMonthLabel">Mese Anno</span>
+                                <button type="button" class="banco-btn-secondary" id="assignCalendarNextMonth">Succ &raquo;</button>
+                            </div>
+
+                            <div class="calendar-grid org-cal-weekdays">
+                                <div>Lun</div>
+                                <div>Mar</div>
+                                <div>Mer</div>
+                                <div>Gio</div>
+                                <div>Ven</div>
+                                <div>Sab</div>
+                                <div>Dom</div>
+                            </div>
+
+                            <div class="calendar-grid" id="assignCalendarDays"></div>
+
+                            <div class="org-cal-legend">
+                                <span><span class="legend-dot day-green"></span>Disponibilità libera</span>
+                                <span><span class="legend-dot day-red"></span>Tutto assegnato</span>
+                                <span><span class="legend-dot day-gray"></span>Non disponibile</span>
+                            </div>
+                        </div>
+
+                        <div class="org-cal-right">
+                            <h4 class="org-cal-day-title" id="assignCalendarDayTitle">Dettaglio giorno</h4>
+                            <div id="assignCalendarSlots" class="org-cal-slots" aria-live="polite">
+                                Clicca su un giorno del calendario per visualizzare le fasce orarie.
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+            <p th:if="${#lists.isEmpty(assignableProviders)}" class="banco-detail-muted">
+                Nessun erogatore attivo offre questa misura.
+            </p>
+        </th:block>
+
+        <!-- US#39: form "Rifiuta" con motivazione obbligatoria (solo IN_ATTESA) -->
+        <form th:if="${s.status().name() == 'IN_ATTESA'}"
+              th:action="@{/banco/richieste/{id}/rifiuta(id=${s.id()})}"
+              th:object="${rejectForm}"
+              method="post"
+              class="banco-detail-reject-form">
+            <div class="banco-detail-reject-group">
+                <label for="rejectionReason" class="banco-detail-form-label">Motivazione del rifiuto</label>
+                <textarea id="rejectionReason"
+                          th:field="*{reason}"
+                          class="banco-detail-textarea"
+                          rows="2"
+                          maxlength="255"
+                          required
+                          placeholder="Indica il motivo per cui la richiesta non può essere accolta"></textarea>
+                <div class="banco-detail-field-error"
+                     th:if="${#fields.hasErrors('reason')}"
+                     th:errors="*{reason}"></div>
+            </div>
+            <button type="submit" class="banco-detail-btn-danger">Rifiuta richiesta</button>
+        </form>
+
+        <!-- US#29: pulsante "Annulla" (IN_ATTESA o PROGRAMMATA) -->
+        <form th:action="@{/banco/richieste/{id}/annulla(id=${s.id()})}"
+              method="post"
+              class="banco-detail-cancel-form"
+              data-confirm-title="Annullare questa richiesta?"
+              data-confirm-message="La richiesta passerà allo stato «Annullata» e non potrà più essere assegnata né modificata. Se è presente un appuntamento pianificato, la fascia oraria verrà liberata. L'operazione è definitiva."
+              data-confirm-cancel-label="Torna indietro"
+              data-confirm-confirm-label="Sì, annulla la richiesta">
+            <button type="submit" class="banco-detail-btn-outline-danger">Annulla richiesta</button>
+        </form>
+    </section>
+
+    <!-- Storico degli incarichi -->
+    <section class="banco-detail-card banco-detail-history-card">
+        <h2 class="banco-detail-card-title">Storico degli incarichi</h2>
+        <p th:if="${#lists.isEmpty(request.assignments())}" class="banco-detail-muted">
+            La richiesta non è ancora stata proposta ad alcun erogatore.
+        </p>
+
+        <div th:unless="${#lists.isEmpty(request.assignments())}" class="banco-detail-history-wrap">
+            <!-- Intestazione tabella -->
+            <div class="banco-detail-history-header">
+                <span>Erogatore</span>
+                <span>Recapito del referente</span>
+                <span>Proposto il</span>
+                <span>Esito</span>
+                <span>Risposta il</span>
+            </div>
+            <!-- Righe -->
+            <div class="banco-detail-history-row" th:each="item : ${request.assignments()}">
+                <span class="banco-detail-history-provider">
+                    <span th:text="${item.providerName()}">Dr. Rossi</span>
+                    <span th:if="${item.providerType() != null}"
+                          class="banco-detail-provider-badge"
+                          th:text="${item.providerTypeLabel()}">Operatore</span>
+                </span>
+                <span>
+                    <span th:if="${item.providerPhone() != null}" th:text="${item.providerPhone()}">081-5550505</span>
+                    <span th:if="${item.providerPhone() == null}" class="banco-detail-muted">—</span>
+                </span>
+                <span th:text="${#temporals.format(item.proposedAt(), 'dd/MM/yyyy HH:mm')}">25/11/2026 10:00</span>
+                <span>
+                    <span th:text="${item.status().getLabel()}">Rifiutato</span>
+                    <!-- US#68/US#90, US#93, ADR-032: il Banco vede motivazione e data di rifiuto/rinuncia dell'erogatore -->
+                    <span th:if="${item.providerReason() != null}" class="banco-detail-muted" style="display:block">
+                        Motivazione: <span th:text="${item.providerReason()}">Imprevisto</span>
+                        <span th:if="${item.closedAt() != null}"
+                              th:text="'(' + ${#temporals.format(item.closedAt(), 'dd/MM/yyyy HH:mm')} + ')'">(01/12/2026 10:00)</span>
+                    </span>
+                    <!-- US#92: data dell'esito (se erogata non c'è motivazione) e misura suggerita dall'erogatore -->
+                    <span th:if="${item.providerReason() == null and item.closedAt() != null}"
+                          class="banco-detail-muted" style="display:block"
+                          th:text="'Registrato il ' + ${#temporals.format(item.closedAt(), 'dd/MM/yyyy HH:mm')}">Registrato il 10/12/2026 11:30</span>
+                    <span th:if="${item.suggestedMeasureName() != null}" class="banco-detail-muted" style="display:block">
+                        Misura suggerita: <span th:text="${item.suggestedMeasureName()}">Tutela legale</span>
+                    </span>
+                </span>
+                <span th:text="${item.respondedAt() != null} ? ${#temporals.format(item.respondedAt(), 'dd/MM/yyyy HH:mm')} : '—'">—</span>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<div th:replace="~{fragments/picus-chrome :: footer}"></div>
+<script th:replace="~{fragments/picus-chrome :: userMenuScript}"></script>
+<script>
+    /* US#18: sostituisce la distanza in linea d'aria con quella su strada (OSRM), come la mappa degli erogatori.
+       Se OSRM non risponde resta la distanza calcolata dal server. */
+    (async function showRoadDistances() {
+        const select = document.getElementById('providerId');
+        if (!select) return;
+        const originLat = parseFloat(select.dataset.originLat);
+        const originLng = parseFloat(select.dataset.originLng);
+        if (Number.isNaN(originLat) || Number.isNaN(originLng)) return;
+
+        for (const option of select.querySelectorAll('option[data-lat]')) {
+            const lat = parseFloat(option.dataset.lat);
+            const lng = parseFloat(option.dataset.lng);
+            if (Number.isNaN(lat) || Number.isNaN(lng)) continue;
+            if (lat === originLat && lng === originLng) continue; // comune coincidente: resta 0 km
+            try {
+                const url = `https://router.project-osrm.org/route/v1/driving/${originLng},${originLat};${lng},${lat}?overview=false`;
+                const resp = await fetch(url);
+                if (!resp.ok) continue;
+                const data = await resp.json();
+                const route = data.routes && data.routes[0];
+                if (!route) continue;
+                const km = (route.distance / 1000.0).toFixed(1).replace('.', ',');
+                const min = Math.max(1, Math.round(route.duration / 60.0));
+                option.textContent = `${option.dataset.label} (${km} km su strada · ~${min} min)`;
+            } catch (e) {
+                // OSRM non raggiungibile: si tiene la distanza in linea d'aria
+            }
+        }
+    })();
+</script>
+<script>
+    /* Calendario disponibilità dell'erogatore selezionato per l'assegnazione.
+       Stesso componente usato in "Ricerca OPT & Operatori" (organizations/erogatori.html):
+       stessi endpoint, stessa resa dei giorni (verde/rosso/grigio) e delle fasce,
+       qui mostrato inline a destra del form invece che in modale. */
+    (function initAssignCalendar() {
+        const select = document.getElementById('providerId');
+        const panel = document.getElementById('assignCalendarPanel');
+        if (!select || !panel) return;
+
+        const titleEl = document.getElementById('assignCalendarTitle');
+        const monthLabelEl = document.getElementById('assignCalendarMonthLabel');
+        const daysEl = document.getElementById('assignCalendarDays');
+        const dayTitleEl = document.getElementById('assignCalendarDayTitle');
+        const slotsEl = document.getElementById('assignCalendarSlots');
+        const prevBtn = document.getElementById('assignCalendarPrevMonth');
+        const nextBtn = document.getElementById('assignCalendarNextMonth');
+
+        // Token anti-corsa: un cambio di erogatore/mese annulla le risposte arrivate in ritardo.
+        let requestToken = 0;
+        // Ultimo mese reso: serve a tenere visibile il calendario (e a ripristinare
+        // la navigazione) mentre si carica il mese successivo/precedente.
+        let currentCalendarData = null;
+
+        function selectDay(day, buttonEl) {
+            daysEl.querySelectorAll('.calendar-day-btn').forEach(el => {
+                el.classList.remove('selected-day');
+                el.setAttribute('aria-pressed', 'false');
+            });
+            if (buttonEl) {
+                buttonEl.classList.add('selected-day');
+                buttonEl.setAttribute('aria-pressed', 'true');
+            }
+
+            dayTitleEl.textContent = `Fasce del ${day.formattedDate}`;
+
+            if (!day.slots || day.slots.length === 0) {
+                slotsEl.innerHTML =
+                    '<p class="org-cal-empty">Nessuna fascia oraria registrata per questo giorno.</p>';
+                return;
+            }
+
+            slotsEl.innerHTML = '';
+            day.slots.forEach(slot => {
+                const item = document.createElement('div');
+                item.className = 'org-cal-slot-item';
+
+                const statusBadge = slot.booked
+                    ? '<span class="req-status-pill req-pill-rejected">Già assegnato</span>'
+                    : '<span class="req-status-pill req-pill-accepted">Libero</span>';
+
+                item.innerHTML = `
+                    <div class="org-cal-slot-top">
+                        <span class="org-cal-slot-time">${slot.startTime} - ${slot.endTime}</span>
+                        ${statusBadge}
+                    </div>
+                    <div class="org-cal-slot-measure">${slot.measureName}</div>
+                `;
+                slotsEl.appendChild(item);
+            });
+        }
+
+        function renderCalendar(data) {
+            currentCalendarData = data;
+            panel.removeAttribute('aria-busy');
+            prevBtn.disabled = false;
+            nextBtn.disabled = false;
+
+            titleEl.textContent = `${data.recipientName} (${data.recipientTypeLabel})`;
+            monthLabelEl.textContent = data.monthLabel;
+
+            // keepCurrent=true: durante il caricamento il mese corrente resta visibile
+            // e viene sostituito solo quando i nuovi dati sono arrivati (niente flicker).
+            prevBtn.onclick = () =>
+                loadCalendar(data.recipientId, data.prevYear, data.prevMonth, true);
+            nextBtn.onclick = () =>
+                loadCalendar(data.recipientId, data.nextYear, data.nextMonth, true);
+
+            daysEl.innerHTML = '';
+
+            for (let i = 0; i < data.leadingEmptyCells; i++) {
+                daysEl.appendChild(document.createElement('div'));
+            }
+
+            let firstActiveDay = null;
+
+            data.days.forEach(day => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'calendar-day-btn';
+                btn.textContent = day.dayOfMonth;
+                btn.dataset.isoDate = day.isoDate;
+                btn.setAttribute('aria-pressed', 'false');
+
+                if (day.status === 'GREEN') {
+                    btn.classList.add('day-green');
+                    if (!firstActiveDay) firstActiveDay = day;
+                } else if (day.status === 'RED') {
+                    btn.classList.add('day-red');
+                    if (!firstActiveDay) firstActiveDay = day;
+                } else {
+                    btn.classList.add('day-gray');
+                }
+
+                btn.onclick = () => selectDay(day, btn);
+                daysEl.appendChild(btn);
+            });
+
+            if (firstActiveDay) {
+                const btnToSelect = daysEl.querySelector(`[data-iso-date="${firstActiveDay.isoDate}"]`);
+                selectDay(firstActiveDay, btnToSelect);
+            } else {
+                dayTitleEl.textContent = 'Nessuna disponibilità nel mese';
+                slotsEl.innerHTML =
+                    '<p class="org-cal-empty">L\'erogatore non ha inserito fasce orarie in questo mese.</p>';
+            }
+        }
+
+        function showCalendarError(message, keepCurrent = false) {
+            panel.removeAttribute('aria-busy');
+            if (keepCurrent && currentCalendarData) {
+                // Il mese precedente resta mostrato: solo le fasce segnalano l'errore
+                // (richiudono al click su un giorno) e la navigazione torna attiva.
+                prevBtn.disabled = false;
+                nextBtn.disabled = false;
+                prevBtn.onclick = () =>
+                    loadCalendar(currentCalendarData.recipientId, currentCalendarData.prevYear, currentCalendarData.prevMonth, true);
+                nextBtn.onclick = () =>
+                    loadCalendar(currentCalendarData.recipientId, currentCalendarData.nextYear, currentCalendarData.nextMonth, true);
+                slotsEl.innerHTML = `<p class="org-cal-empty">${message}</p>`;
+                return;
+            }
+            prevBtn.disabled = true;
+            nextBtn.disabled = true;
+            prevBtn.onclick = null;
+            nextBtn.onclick = null;
+            daysEl.innerHTML = '';
+            monthLabelEl.textContent = '—';
+            dayTitleEl.textContent = 'Calendario non disponibile';
+            slotsEl.innerHTML = `<p class="org-cal-empty">${message}</p>`;
+        }
+
+        function loadCalendar(recipientId, year = null, month = null, keepCurrent = false) {
+            const token = ++requestToken;
+            // In navigazione di mese NON si svuota il pannello: griglia, mese e fasce
+            // restano quelli correnti finché la risposta non arriva (renderCalendar
+            // li sostituisce in un'unica operazione sincrona, senza flicker).
+            // Lo stato di caricamento si mostra solo alla selezione di un erogatore,
+            // quando sotto ci sarebbe il calendario di un altro operatore.
+            const keepVisible = keepCurrent && currentCalendarData && !panel.hidden;
+            panel.hidden = false;
+            panel.setAttribute('aria-busy', 'true');
+            prevBtn.disabled = true;
+            nextBtn.disabled = true;
+            if (!keepVisible) {
+                prevBtn.onclick = null;
+                nextBtn.onclick = null;
+                daysEl.innerHTML = '';
+                monthLabelEl.textContent = 'Caricamento…';
+                dayTitleEl.textContent = 'Caricamento…';
+                slotsEl.innerHTML = '<p class="org-cal-empty">Caricamento delle disponibilità…</p>';
+            }
+
+            let url = `/banco/erogatori/${recipientId}/calendario`;
+            if (year !== null && month !== null) {
+                url += `?year=${year}&month=${month}`;
+            }
+
+            fetch(url, {
+                headers: { 'Accept': 'application/json' },
+                credentials: 'same-origin'
+            })
+                .then(response => {
+                    if (token !== requestToken) return null;
+                    if (response.redirected && response.url && response.url.includes('/login')) {
+                        window.location.href = response.url;
+                        return null;
+                    }
+                    if (!response.ok) {
+                        throw new Error(`Impossibile caricare il calendario dell'erogatore (HTTP ${response.status})`);
+                    }
+                    const contentType = response.headers.get('content-type') || '';
+                    if (!contentType.includes('application/json')) {
+                        throw new Error("Risposta non valida dal server durante il caricamento del calendario");
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (!data || token !== requestToken) return;
+                    renderCalendar(data);
+                })
+                .catch(err => {
+                    if (token !== requestToken) return;
+                    showCalendarError(err.message, keepVisible);
+                });
+        }
+
+        select.addEventListener('change', () => {
+            if (!select.value) {
+                requestToken++;
+                currentCalendarData = null;
+                panel.removeAttribute('aria-busy');
+                panel.hidden = true;
+                return;
+            }
+            loadCalendar(select.value);
+        });
+    })();
+</script>
+
+</body>
+</html>

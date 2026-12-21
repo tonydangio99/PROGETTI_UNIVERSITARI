@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PICUS - Dettaglio Comunicazione</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/stylesheet.css" th:href="@{/css/stylesheet.css}">
+    <th:block th:replace="~{fragments/picus-chrome :: pwaHead}"></th:block>
+    <script th:replace="~{fragments/picus-chrome :: themeInitScript}"></script>
+</head>
+<body class="dashboard-body">
+
+<div th:replace="~{fragments/picus-chrome :: navbar('comunicazioni')}"></div>
+
+<main class="banco-detail-main">
+
+    <a th:href="@{/comunicazioni}" class="banco-detail-back">&larr; Torna alle comunicazioni</a>
+
+    <div class="banco-detail-header">
+        <div>
+            <h1 class="banco-detail-title" th:text="${item.subject}">Oggetto</h1>
+            <p class="comm-detail-meta">
+                Inviata dal Banco Alimentare il
+                <span th:text="${#temporals.format(item.sentAt, 'dd/MM/yyyy HH:mm')}">16/11/2026 10:00</span>
+            </p>
+        </div>
+        <span th:if="${item.readAt != null}"
+              class="req-status-pill req-pill-accepted"
+              th:text="'Letta il ' + ${#temporals.format(item.readAt, 'dd/MM/yyyy HH:mm')}">Letta il 16/11/2026 10:05</span>
+    </div>
+
+    <div class="banco-detail-alert banco-detail-alert-ok" role="status">
+        <strong>Conferma di lettura registrata:</strong> questa comunicazione risulta contrassegnata come <strong>LETTO</strong>.
+    </div>
+
+    <section class="banco-detail-card">
+        <h2 class="banco-detail-card-title">Testo della comunicazione</h2>
+        <p class="comm-detail-body" th:text="${item.body}">Testo del messaggio</p>
+    </section>
+
+    <section class="banco-detail-card comm-detail-attachments-card" th:if="${!#lists.isEmpty(item.attachments)}">
+        <h2 class="banco-detail-card-title">Allegati</h2>
+        <ul class="comm-attachment-list">
+            <li class="comm-attachment-item" th:each="att : ${item.attachments}">
+                <div class="comm-attachment-info">
+                    <span class="comm-attachment-name" th:text="${att.filename}">documento.pdf</span>
+                    <span class="comm-attachment-size" th:text="${att.formattedSize()}">120 KB</span>
+                </div>
+                <a th:href="@{/comunicazioni/{id}/allegati/{fileId}(id=${item.communicationId}, fileId=${att.fileId})}"
+                   class="comm-attachment-download">Scarica allegato</a>
+            </li>
+        </ul>
+    </section>
+
+</main>
+
+<div th:replace="~{fragments/picus-chrome :: footer}"></div>
+<th:block th:replace="~{fragments/picus-chrome :: userMenuScript}"></th:block>
+
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PICUS - Stato Ricevute Comunicazione</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/stylesheet.css" th:href="@{/css/stylesheet.css}">
+    <th:block th:replace="~{fragments/picus-chrome :: pwaHead}"></th:block>
+    <script th:replace="~{fragments/picus-chrome :: themeInitScript}"></script>
+</head>
+<body class="dashboard-body">
+
+<div th:replace="~{fragments/picus-chrome :: navbar('storico-comunicazioni')}"></div>
+
+<main class="banco-detail-main">
+
+    <a th:href="@{/banco/comunicazioni}" class="banco-detail-back">&larr; Torna alle comunicazioni inviate</a>
+
+    <div class="banco-detail-header">
+        <div>
+            <h1 class="banco-detail-title" th:text="${comm.subject}">Oggetto</h1>
+            <p class="comm-detail-meta">
+                Inviata il <span th:text="${#temporals.format(comm.sentAt, 'dd/MM/yyyy HH:mm')}">16/11/2026</span>
+                &bull; Target: <span th:text="${comm.targetDescription}">Target</span>
+            </p>
+        </div>
+        <span class="req-status-pill req-pill-assigned"
+              th:text="${comm.readCount} + ' / ' + ${#lists.size(comm.receipts)} + ' Letti'">0 / 0 Letti</span>
+    </div>
+
+    <section class="banco-detail-card comm-detail-message-card">
+        <h2 class="banco-detail-card-title">Testo della comunicazione</h2>
+        <p class="comm-detail-body" th:text="${comm.body}">Corpo del messaggio</p>
+    </section>
+
+    <section class="banco-detail-card comm-detail-attachments-card" th:if="${!#lists.isEmpty(comm.attachments)}">
+        <h2 class="banco-detail-card-title">Allegati</h2>
+        <ul class="comm-attachment-list">
+            <li class="comm-attachment-item" th:each="att : ${comm.attachments}">
+                <div class="comm-attachment-info">
+                    <span class="comm-attachment-name" th:text="${att.filename}">documento.pdf</span>
+                    <span class="comm-attachment-size" th:text="${att.formattedSize()}">120 KB</span>
+                </div>
+                <a th:href="@{/banco/comunicazioni/{id}/allegati/{fileId}(id=${comm.communicationId}, fileId=${att.fileId})}"
+                   class="comm-attachment-download">Scarica allegato</a>
+            </li>
+        </ul>
+    </section>
+
+    <section class="banco-detail-card banco-detail-history-card">
+        <h2 class="banco-detail-card-title">Dettaglio Ricevute di Lettura</h2>
+
+        <div th:if="${#lists.isEmpty(comm.receipts)}" class="banco-detail-muted">
+            Nessun destinatario registrato.
+        </div>
+
+        <div th:unless="${#lists.isEmpty(comm.receipts)}" class="banco-detail-history-wrap">
+            <div class="comm-receipts-header" role="row">
+                <span>Destinatario</span>
+                <span>Stato</span>
+                <span>Data e Ora Lettura</span>
+            </div>
+            <div class="comm-receipts-row" th:each="r : ${comm.receipts}">
+                <span class="cat-cell-name" th:text="${r.recipientDisplayName}">OPT Aversa</span>
+                <span>
+                    <span th:if="${r.status.name() == 'LETTO'}" class="req-status-pill req-pill-accepted">LETTO</span>
+                    <span th:if="${r.status.name() == 'NON_LETTO'}" class="req-status-pill req-pill-cancelled">NON LETTO</span>
+                </span>
+                <span class="req-cell-date">
+                    <span th:if="${r.readAt != null}"
+                          th:text="${#temporals.format(r.readAt, 'dd/MM/yyyy HH:mm')}">16/11/2026 10:15</span>
+                    <span th:if="${r.readAt == null}" class="comm-detail-dash">-</span>
+                </span>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<div th:replace="~{fragments/picus-chrome :: footer}"></div>
+<th:block th:replace="~{fragments/picus-chrome :: userMenuScript}"></th:block>
+
+</body>
+</html>

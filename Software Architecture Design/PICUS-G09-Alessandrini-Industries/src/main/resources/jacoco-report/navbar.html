@@ -1,0 +1,16 @@
+<script>
+    // Stesso tema scelto in app, se presente (la pagina JaCoCo è autonoma).
+    try {
+        var picusJacocoTheme = localStorage.getItem('picus-theme');
+        if (picusJacocoTheme === 'dark' || picusJacocoTheme === 'light') {
+            document.documentElement.dataset.theme = picusJacocoTheme;
+        }
+    } catch (e) { /* fallback: prefers-color-scheme */ }
+</script>
+<header class="picus-jacoco-navbar">
+    <span class="picus-jacoco-brand">
+        <img class="picus-jacoco-logo-light" src="__PREFIX__jacoco-resources/picus/picus-logo.png" alt=""/>
+        <img class="picus-jacoco-logo-dark" src="__PREFIX__jacoco-resources/picus/picus-logo-dark.png" alt="" aria-hidden="true"/>
+        PICUS<sup style="font-size:9px;font-weight:700">™</sup>
+    </span>
+</header>

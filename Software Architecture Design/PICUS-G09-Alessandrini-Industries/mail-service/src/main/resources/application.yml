@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: picus-mail-service
+  # An SMTP server that is down must not mark the service as down: /actuator/health
+  # stays UP and only the send operation fails (the monolith retries/logs).
+  mail:
+    host: ${PICUS_SMTP_HOST:localhost}
+    port: ${PICUS_SMTP_PORT:1025}
+    username: ${PICUS_SMTP_USERNAME:}
+    password: ${PICUS_SMTP_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${PICUS_SMTP_AUTH:false}
+          starttls:
+            enable: ${PICUS_SMTP_STARTTLS:false}
+  main:
+    web-application-type: servlet
+
+server:
+  port: ${PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+  health:
+    mail:
+      enabled: false
+
+picus:
+  mail:
+    from: ${PICUS_MAIL_FROM:noreply@picus.local}
+    internal-token: ${PICUS_MAIL_INTERNAL_TOKEN:}

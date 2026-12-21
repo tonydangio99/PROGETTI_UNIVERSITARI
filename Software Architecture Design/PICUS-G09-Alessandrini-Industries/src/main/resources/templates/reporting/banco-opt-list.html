@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PICUS - Report trimestrali OPT</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/stylesheet.css" th:href="@{/css/stylesheet.css}">
+    <th:block th:replace="~{fragments/picus-chrome :: pwaHead}"></th:block>
+    <script th:replace="~{fragments/picus-chrome :: themeInitScript}"></script>
+</head>
+<body class="dashboard-body">
+
+<div th:replace="~{fragments/picus-chrome :: navbar('banco-report-opt')}"></div>
+
+<main class="comm-main">
+    <section class="comm-card">
+        <div class="comm-header">
+            <h1 class="comm-title">Report trimestrali delle OPT</h1>
+            <p class="comm-subtitle">Conteggi aggregati delle persone assistite per misura, inviati dalle Organizzazioni Partner Territoriali</p>
+        </div>
+
+        <!--/* US#146: filtri per trimestre e per OPT, riflessi nell'URL */-->
+        <form method="get" class="rep-no-print" th:action="@{/banco/report-trimestrali}"
+              style="display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-end;margin-bottom:1.25rem;">
+            <div>
+                <label for="periodo" class="rep-label" style="display:block;font-size:.85rem;">Trimestre</label>
+                <select id="periodo" name="periodo" class="comm-input rep-select">
+                    <option value="">Trimestre più recente</option>
+                    <option th:each="p : ${result.periods()}"
+                            th:value="${p.code()}"
+                            th:text="${p.shortLabel() + ' (' + p.label() + ')'}"
+                            th:selected="${result.selectedPeriodCode() == p.code()}">2026 – T4</option>
+                </select>
+            </div>
+            <div>
+                <label for="optId" class="rep-label" style="display:block;font-size:.85rem;">OPT</label>
+                <select id="optId" name="optId" class="comm-input rep-select">
+                    <option value="">Tutte le OPT</option>
+                    <option th:each="o : ${result.opts()}"
+                            th:value="${o.id()}"
+                            th:text="${o.name()}"
+                            th:selected="${result.selectedOptId() == o.id().toString()}">OPT Uno</option>
+                </select>
+            </div>
+            <div style="display:flex;gap:.5rem;">
+                <button type="submit" class="comm-submit-btn">Filtra</button>
+                <a th:if="${!result.selectedPeriodCode().isEmpty() or !result.selectedOptId().isEmpty()}"
+                   th:href="@{/banco/report-trimestrali}" class="rep-secondary-btn">Azzera filtri</a>
+            </div>
+        </form>
+
+        <!--/* US#146: totali per misura del trimestre selezionato e completezza degli invii */-->
+        <div class="rep-block" th:if="${!result.selectedPeriodCode().isEmpty()}">
+            <h2 class="rep-block-title">
+                Totali per misura –
+                <span th:text="${result.selectedPeriodLabel()}">Ottobre - Novembre - Dicembre 2026</span>
+                <span th:if="${!result.selectedOptName().isEmpty()}">· <span th:text="${result.selectedOptName()}"></span></span>
+            </h2>
+            <div th:each="t : ${result.measureTotals()}" class="rep-row">
+                <div>
+                    <div class="rep-row-title" th:text="${t.measureName()}">Supporto psicologico</div>
+                </div>
+                <div class="rep-row-value"><strong th:text="${t.total()}">0</strong></div>
+            </div>
+            <p class="rep-row-meta" style="margin-top:.5rem;">
+                OPT che hanno inviato il report:
+                <strong th:text="${result.sentOptCount()} + ' su ' + ${result.totalOptCount()}">0 su 0</strong>
+                · OPT che non hanno ancora inviato:
+                <strong th:text="${result.notSentOptCount()}">0</strong>
+            </p>
+            <details th:if="${!result.missingOpts().isEmpty()}" class="rep-missing">
+                <summary class="rep-block-title">
+                    OPT che non hanno ancora inviato il report trimestrale (<span th:text="${result.missingOpts().size()}">0</span>)
+                </summary>
+                <div th:each="o : ${result.missingOpts()}" class="rep-row">
+                    <div class="rep-row-title" th:text="${o.name()}">OPT Mancante</div>
+                    <span class="rep-badge">Non inviato</span>
+                </div>
+            </details>
+            <p th:if="${result.missingOpts().isEmpty() and result.totalOptCount() > 0}" class="rep-row-meta" style="margin-top:.5rem;">
+                Tutte le OPT attive hanno inviato il report.
+            </p>
+            <!--/* Stampa diretta da questa pagina (come la ricevuta OPT); nascosta se la selezione
+                   non contiene nessun report, es. filtro su un'OPT che non ha ancora inviato. */-->
+            <div th:if="${!result.reports().isEmpty()}" class="rep-actions rep-no-print" style="margin-top:1rem;">
+                <button type="button" class="rep-secondary-btn" onclick="window.print()">Stampa</button>
+            </div>
+        </div>
+
+        <div class="rep-block">
+            <p th:if="${result.reports().isEmpty()}" class="comm-subtitle">Nessun report OPT per i filtri selezionati</p>
+            <div th:each="r : ${result.reports()}" class="rep-row">
+                <div>
+                    <div class="rep-row-title">
+                        <span th:text="${r.optName()}">OPT Uno</span> ·
+                        <span th:text="${r.periodShortLabel()}">2026 – T4</span>
+                    </div>
+                    <div class="rep-row-meta">
+                        <span th:if="${r.submittedAt() != null}">
+                            Inviato il <span th:text="${#temporals.format(r.submittedAt(), 'dd/MM/yyyy HH:mm')}"></span>
+                        </span>
+                        · Totale prestazioni: <strong th:text="${r.totalBeneficiaries()}">0</strong>
+                    </div>
+                </div>
+                <a class="comm-submit-btn rep-link-btn"
+                   th:href="@{/banco/report-trimestrali/{id}(id=${r.id()})}">Apri report</a>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{fragments/picus-chrome :: footer}"></div>
+<th:block th:replace="~{fragments/picus-chrome :: userMenuScript}"></th:block>
+</body>
+</html>

@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PICUS - Incarichi da Erogare</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/stylesheet.css" th:href="@{/css/stylesheet.css}">
+    <th:block th:replace="~{fragments/picus-chrome :: pwaHead}"></th:block>
+    <script th:replace="~{fragments/picus-chrome :: themeInitScript}"></script>
+</head>
+<body class="dashboard-body">
+
+<div th:replace="~{fragments/picus-chrome :: navbar('incarichi')}"></div>
+
+<main class="req-main">
+    <section class="req-card">
+        <div class="req-list-top">
+            <div>
+                <h1 class="req-title">Incarichi Assegnati dal Banco</h1>
+                <p class="req-subtitle">Conferma o rifiuta la disponibilità della tua sede per gli incarichi proposti</p>
+            </div>
+        </div>
+
+        <div th:if="${successMessage}" class="cat-alert cat-alert-success" role="status" th:text="${successMessage}"></div>
+        <div th:if="${errorMessage}" class="cat-alert cat-alert-error" role="alert" th:text="${errorMessage}"></div>
+
+        <div th:if="${#lists.isEmpty(assignments)}" class="req-empty-state">
+            Non hai ancora ricevuto incarichi dal Banco Alimentare.
+        </div>
+
+        <div th:unless="${#lists.isEmpty(assignments)}" class="assign-list">
+            <article th:each="item : ${assignments}" class="assign-card">
+                <div class="assign-card-header">
+                    <div class="assign-card-heading">
+                        <h2 class="assign-measure" th:text="${item.measureName()}">Sostegno psicologico</h2>
+                        <span class="assign-proposed">
+                            Proposto il <span th:text="${#temporals.format(item.proposedAt(), 'dd/MM/yyyy HH:mm')}">25/11/2026 10:00</span>
+                        </span>
+                    </div>
+
+                    <div th:switch="${item.status().name()}">
+                        <span th:case="'PROPOSTO'" class="req-status-pill req-pill-waiting">In attesa di risposta</span>
+                        <!-- Coerenza colori con gli stati richiesta (Banco/OPT): Accettato = programmata (blu),
+                             Erogata = completata (verde), Non erogata = non completata (rosso) -->
+                        <span th:case="'ACCETTATO'" class="req-status-pill req-pill-assigned">Accettato</span>
+                        <span th:case="'RIFIUTATO'" class="req-status-pill req-pill-rejected">Rifiutato</span>
+                        <span th:case="'RITIRATO'" class="req-status-pill req-pill-cancelled">Ritirato</span>
+                        <span th:case="'RINUNCIATO'" class="req-status-pill req-pill-cancelled">Rinunciato</span>
+                        <span th:case="'EROGATA'" class="req-status-pill req-pill-accepted">Erogata</span>
+                        <span th:case="'NON_EROGATA'" class="req-status-pill req-pill-rejected">Non erogata</span>
+                        <span th:case="'SCADUTO'" class="req-status-pill req-pill-cancelled">Scaduto</span>
+                    </div>
+                </div>
+
+                <div class="assign-meta-grid">
+                    <div class="assign-meta-item">
+                        <span class="assign-meta-label">Comune OPT richiedente</span>
+                        <span class="assign-meta-value" th:text="${item.requesterCity()}">Aversa (CE)</span>
+                    </div>
+
+                    <div class="assign-meta-item">
+                        <span class="assign-meta-label">Beneficiario</span>
+                        <span class="assign-meta-value">
+                            <span th:text="${item.beneficiaryType().getLabel()}">Persona singola</span>
+                            <span th:if="${item.householdSize() != null}"
+                                  th:text="' (' + ${item.householdSize()} + ' componenti)'"></span>
+                        </span>
+                    </div>
+
+                    <div class="assign-meta-item">
+                        <span class="assign-meta-label">Dettagli richiesta</span>
+                        <span th:if="${item.requestDetails() != null}"
+                              class="assign-meta-value assign-meta-details"
+                              th:text="${item.requestDetails()}">Dettagli richiesta</span>
+                        <span th:if="${item.requestDetails() == null}"
+                              class="assign-meta-value assign-meta-muted">—</span>
+                    </div>
+
+                    <div class="assign-meta-item" th:if="${item.respondedAt() != null}">
+                        <span class="assign-meta-label">Risposta il</span>
+                        <span class="assign-meta-value"
+                              th:text="${#temporals.format(item.respondedAt(), 'dd/MM/yyyy HH:mm')}">26/11/2026 09:30</span>
+                    </div>
+                </div>
+
+                <!-- Appuntamento confermato se ACCETTATO -->
+                <div th:if="${item.status().name() == 'ACCETTATO' and item.appointment() != null}"
+                     class="assign-appt-banner">
+                    <strong>Appuntamento confermato:</strong>
+                    <span th:text="${#temporals.format(item.appointment().date(), 'dd/MM/yyyy')}"></span>
+                    <span th:text="${#temporals.format(item.appointment().startTime(), 'HH:mm')} + ' - ' + ${#temporals.format(item.appointment().endTime(), 'HH:mm')}"></span>
+                    · <span th:text="${item.appointment().modality().getLabel()}"></span>
+                    <span th:if="${item.appointment().modality().name() == 'PRESENZA'}">
+                        · Luogo: <span th:text="${item.appointment().location()}"></span>
+                        · Referente: <span th:text="${item.appointment().contactPerson()}"></span>
+                    </span>
+                    <span th:if="${item.appointment().modality().name() == 'DISTANZA'}">
+                        · Link: <span th:text="${item.appointment().videoCallLink()}"></span>
+                    </span>
+                </div>
+
+                <!-- US#90, ADR-032: rinuncia a un incarico accettato, solo prima dell'inizio dell'appuntamento -->
+                <div th:if="${item.status().name() == 'ACCETTATO' and item.renounceable()}" class="assign-actions-wrap">
+                    <div class="assign-actions-row">
+                        <button type="button"
+                                class="banco-detail-btn-outline-danger assign-toggle-btn"
+                                data-assign-toggle
+                                th:attr="data-target='renounce-' + ${item.assignmentId()},aria-expanded=${openRenounceId == item.assignmentId().toString()}">
+                            Rinuncia all'incarico
+                        </button>
+                    </div>
+
+                    <div class="assign-renounce-panel"
+                         th:id="'renounce-' + ${item.assignmentId()}"
+                         th:hidden="${openRenounceId != item.assignmentId().toString()}">
+                        <h3 class="assign-panel-title">Rinuncia all'incarico</h3>
+                        <form th:action="@{/incarichi/{id}/rinuncia(id=${item.assignmentId()})}"
+                              th:object="${renounceForm}" method="post" novalidate class="assign-form">
+                            <div class="assign-warning-banner">
+                                Lo slot prenotato verrà liberato e il Banco potrà assegnare la richiesta a un altro erogatore.
+                                Non inserire dati personali dell'assistito nella motivazione.
+                            </div>
+                            <div class="assign-field">
+                                <label class="assign-label" th:for="'renounce-reason-' + ${item.assignmentId()}">Motivazione *</label>
+                                <textarea name="reason"
+                                          th:id="'renounce-reason-' + ${item.assignmentId()}"
+                                          class="banco-detail-textarea"
+                                          rows="3"
+                                          maxlength="255"
+                                          placeholder="Indica il motivo per cui non puoi più erogare la misura"
+                                          th:text="${openRenounceId == item.assignmentId().toString()} ? *{reason} : ''"></textarea>
+                                <div class="banco-detail-field-error"
+                                     th:if="${openRenounceId == item.assignmentId().toString()}"
+                                     th:errors="*{reason}"></div>
+                            </div>
+                            <div class="assign-form-footer">
+                                <button type="submit" class="banco-detail-btn-danger">Conferma rinuncia</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- US#92, ADR-032: esito a fine erogazione, solo dopo la fine dell'appuntamento -->
+                <div th:if="${item.status().name() == 'ACCETTATO' and (item.outcomeRecordable() or item.awaitingOutcome())}"
+                     class="assign-actions-wrap">
+                    <div class="assign-actions-row">
+                        <button type="button"
+                                class="assign-btn-accept assign-toggle-btn"
+                                th:if="${item.outcomeRecordable()}"
+                                data-assign-toggle
+                                th:attr="data-target='outcome-' + ${item.assignmentId()},aria-expanded=${openOutcomeId == item.assignmentId().toString()}">
+                            Registra esito
+                        </button>
+                        <button type="button" class="assign-btn-accept assign-toggle-btn" th:if="${item.awaitingOutcome()}" disabled
+                                th:title="'Potrai registrare l\'esito dopo la fine dell\'appuntamento (' + ${#temporals.format(item.appointment().endTime(), 'HH:mm')} + ')'">
+                            Registra esito
+                        </button>
+                        <span th:if="${item.awaitingOutcome()}" class="assign-meta-muted"
+                              th:text="'Disponibile dopo la fine dell\'appuntamento (' + ${#temporals.format(item.appointment().date(), 'dd/MM/yyyy')} + ' ore ' + ${#temporals.format(item.appointment().endTime(), 'HH:mm')} + ')'">
+                            Disponibile dopo la fine dell'appuntamento
+                        </span>
+                    </div>
+
+                    <div class="assign-outcome-panel"
+                         th:if="${item.outcomeRecordable()}"
+                         th:id="'outcome-' + ${item.assignmentId()}"
+                         th:hidden="${openOutcomeId != item.assignmentId().toString()}">
+                        <form th:action="@{/incarichi/{id}/esito(id=${item.assignmentId()})}"
+                              th:object="${outcomeForm}" method="post" novalidate class="assign-form">
+                            <h3 class="assign-panel-title">Registra l'esito dell'appuntamento</h3>
+                            <div class="assign-field">
+                                <span class="assign-label">Esito *</span>
+                                <div class="cal-mode-tabs" role="group" aria-label="Esito *">
+                                    <input type="radio" class="cal-mode-radio" name="outcome" value="EROGATA"
+                                           th:id="'outcome-ok-' + ${item.assignmentId()}"
+                                           th:checked="${openOutcomeId != item.assignmentId().toString() or outcomeForm.outcome == null or outcomeForm.outcome.name() == 'EROGATA'}">
+                                    <label class="cal-mode-tab" th:for="'outcome-ok-' + ${item.assignmentId()}">Erogata</label>
+                                    <input type="radio" class="cal-mode-radio" name="outcome" value="NON_EROGATA"
+                                           th:id="'outcome-ko-' + ${item.assignmentId()}"
+                                           th:checked="${openOutcomeId == item.assignmentId().toString() and outcomeForm.outcome != null and outcomeForm.outcome.name() == 'NON_EROGATA'}">
+                                    <label class="cal-mode-tab" th:for="'outcome-ko-' + ${item.assignmentId()}">Non erogata</label>
+                                </div>
+                                <div class="banco-detail-field-error"
+                                     th:if="${openOutcomeId == item.assignmentId().toString()}"
+                                     th:errors="*{outcome}"></div>
+                            </div>
+                            <!-- La motivazione compare (e viene inviata) solo per "Non erogata": è lì obbligatoria -->
+                            <div class="assign-field assign-outcome-reason-field"
+                                 th:style="${openOutcomeId == item.assignmentId().toString() and outcomeForm.outcome != null and outcomeForm.outcome.name() == 'NON_EROGATA'} ? '' : 'display:none'">
+                                <label class="assign-label" th:for="'outcome-reason-' + ${item.assignmentId()}">Motivazione *</label>
+                                <textarea name="reason"
+                                          th:id="'outcome-reason-' + ${item.assignmentId()}"
+                                          class="banco-detail-textarea"
+                                          rows="3"
+                                          maxlength="255"
+                                          placeholder="Indica perché la misura non è stata erogata"
+                                          th:disabled="${!(openOutcomeId == item.assignmentId().toString() and outcomeForm.outcome != null and outcomeForm.outcome.name() == 'NON_EROGATA')}"
+                                          th:text="${openOutcomeId == item.assignmentId().toString()} ? *{reason} : ''"></textarea>
+                                <div class="banco-detail-field-error"
+                                     th:if="${openOutcomeId == item.assignmentId().toString()}"
+                                     th:errors="*{reason}"></div>
+                            </div>
+                            <div class="assign-field">
+                                <label class="assign-label" th:for="'outcome-measure-btn-' + ${item.assignmentId()}">Misura suggerita come passo successivo (facoltativa)</label>
+                                <!-- Dropdown custom: si apre sempre verso il basso (un select nativo
+                                     viene ribaltato verso l'alto dal browser vicino al fondo pagina) -->
+                                <div class="assign-select" data-assign-select>
+                                    <button type="button" class="assign-select-btn"
+                                            th:id="'outcome-measure-btn-' + ${item.assignmentId()}"
+                                            aria-haspopup="listbox" aria-expanded="false"
+                                            th:attr="aria-controls='outcome-measure-list-' + ${item.assignmentId()}">
+                                        <span class="assign-select-value">Nessuna</span>
+                                        <span class="assign-select-chevron" aria-hidden="true">
+                                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                        </span>
+                                    </button>
+                                    <ul class="assign-select-list" role="listbox"
+                                        th:id="'outcome-measure-list-' + ${item.assignmentId()}" hidden>
+                                        <li role="option" tabindex="-1" data-value="" data-label="Nessuna"
+                                            th:attr="aria-selected=${openOutcomeId != item.assignmentId().toString() or outcomeForm.suggestedMeasureId == null}">Nessuna</li>
+                                        <li th:each="m : ${catalogMeasures}" role="option" tabindex="-1"
+                                            th:data-value="${m.id()}" th:data-label="${m.name()}"
+                                            th:attr="aria-selected=${openOutcomeId == item.assignmentId().toString() and outcomeForm.suggestedMeasureId == m.id()}"
+                                            th:text="${m.name()}">Tutela legale</li>
+                                    </ul>
+                                    <input type="hidden" name="suggestedMeasureId"
+                                           th:id="'outcome-measure-' + ${item.assignmentId()}"
+                                           th:value="${openOutcomeId == item.assignmentId().toString()} ? *{suggestedMeasureId} : ''">
+                                </div>
+                            </div>
+                            <div class="assign-warning-banner">
+                                La richiesta passerà a "Completata" e l'esito non potrà più essere modificato.
+                                Non inserire dati personali dell'assistito nella motivazione.
+                            </div>
+                            <div class="assign-form-footer">
+                                <button type="submit" class="assign-btn-accept">Conferma esito</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- US#92: esito registrato, con motivo della mancata erogazione e misura suggerita -->
+                <div th:if="${item.status().name() == 'EROGATA' or item.status().name() == 'NON_EROGATA'}"
+                     class="assign-appt-banner">
+                    <strong>Esito registrato:</strong>
+                    <span th:text="${item.status().getLabel()}">Erogata</span>
+                    <span th:if="${item.appointment() != null}">
+                        · appuntamento del <span th:text="${#temporals.format(item.appointment().date(), 'dd/MM/yyyy')}"></span>
+                    </span>
+                    <span th:if="${item.providerReason() != null}">
+                        · Motivazione: <span th:text="${item.providerReason()}">Il beneficiario non si è presentato</span>
+                    </span>
+                    <span th:if="${item.suggestedMeasureName() != null}">
+                        · Misura suggerita: <span th:text="${item.suggestedMeasureName()}">Tutela legale</span>
+                    </span>
+                </div>
+
+                <!-- Motivazione della rinuncia, visibile solo all'erogatore che l'ha scritta -->
+                <div th:if="${item.status().name() == 'RINUNCIATO' and item.providerReason() != null}"
+                     class="assign-warning-banner">
+                    <strong>Hai rinunciato all'incarico.</strong>
+                    Motivazione: <span th:text="${item.providerReason()}">Imprevisto</span>
+                </div>
+
+                <!-- US#68: motivazione del rifiuto della proposta, visibile anche al Banco -->
+                <div th:if="${item.status().name() == 'RIFIUTATO' and item.providerReason() != null}"
+                     class="assign-warning-banner">
+                    <strong>Hai rifiutato l'incarico.</strong>
+                    Motivazione: <span th:text="${item.providerReason()}">Sede al completo</span>
+                </div>
+
+                <!-- Azioni se PROPOSTO -->
+                <div th:if="${item.status().name() == 'PROPOSTO'}" class="assign-actions-wrap">
+                    <div class="assign-actions-row">
+                        <button type="button"
+                                class="assign-btn-accept"
+                                data-assign-toggle
+                                th:attr="data-target='accept-' + ${item.assignmentId()},aria-expanded=${openAcceptId == item.assignmentId().toString()}">
+                            Accetta incarico
+                        </button>
+
+                        <button type="button"
+                                class="banco-detail-btn-outline-danger"
+                                data-assign-toggle
+                                th:attr="data-target='decline-' + ${item.assignmentId()},aria-expanded=${openDeclineId == item.assignmentId().toString()}">
+                            Rifiuta incarico
+                        </button>
+                    </div>
+
+                    <!-- US#68: rifiuto motivato della proposta; la motivazione è obbligatoria e visibile al Banco -->
+                    <div class="assign-decline-panel"
+                         th:id="'decline-' + ${item.assignmentId()}"
+                         th:hidden="${openDeclineId != item.assignmentId().toString()}">
+                        <h3 class="assign-panel-title">Rifiuta l'incarico</h3>
+                        <form th:action="@{/incarichi/{id}/rifiuta(id=${item.assignmentId()})}"
+                              th:object="${declineForm}" method="post" novalidate class="assign-form">
+                            <div class="assign-warning-banner">
+                                La richiesta tornerà in attesa e il Banco potrà assegnarla a un altro erogatore.
+                                La motivazione sarà visibile al Banco: non inserire dati personali dell'assistito.
+                            </div>
+                            <div class="assign-field">
+                                <label class="assign-label" th:for="'decline-reason-' + ${item.assignmentId()}">Motivazione *</label>
+                                <textarea name="reason"
+                                          th:id="'decline-reason-' + ${item.assignmentId()}"
+                                          class="banco-detail-textarea"
+                                          rows="3"
+                                          maxlength="255"
+                                          placeholder="Indica il motivo per cui rifiuti l'incarico"
+                                          th:text="${openDeclineId == item.assignmentId().toString()} ? *{reason} : ''"></textarea>
+                                <div class="banco-detail-field-error"
+                                     th:if="${openDeclineId == item.assignmentId().toString()}"
+                                     th:errors="*{reason}"></div>
+                            </div>
+                            <div class="assign-form-footer">
+                                <button type="submit" class="banco-detail-btn-danger">Conferma rifiuto</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="assign-accept-panel"
+                         th:id="'accept-' + ${item.assignmentId()}"
+                         th:hidden="${openAcceptId != item.assignmentId().toString()}">
+                        <h3 class="assign-panel-title">Fissa i dettagli dell'appuntamento</h3>
+
+                        <form th:action="@{/incarichi/{id}/accetta(id=${item.assignmentId()})}"
+                              th:object="${acceptForm}" method="post" novalidate class="assign-form">
+
+                            <div class="assign-field">
+                                <label class="assign-label">Slot disponibile *</label>
+                                <div th:if="${#lists.isEmpty(item.availableSlots())}" class="assign-warning-banner">
+                                    Nessuno slot libero per questa misura: aggiungi una disponibilità dal calendario
+                                </div>
+                                <div th:unless="${#lists.isEmpty(item.availableSlots())}">
+                                    <div class="req-select-wrapper">
+                                        <select name="slotId" class="req-select"
+                                                th:classappend="${openAcceptId == item.assignmentId().toString() and #fields.hasErrors('slotId')} ? ' is-invalid'">
+                                            <option value="">Seleziona uno slot</option>
+                                            <option th:each="slot : ${item.availableSlots()}"
+                                                    th:value="${slot.id()}"
+                                                    th:selected="${openAcceptId == item.assignmentId().toString() and acceptForm.slotId == slot.id()}"
+                                                    th:text="${#temporals.format(slot.date(), 'dd/MM/yyyy')} + ' ' + ${#temporals.format(slot.startTime(), 'HH:mm')} + '–' + ${#temporals.format(slot.endTime(), 'HH:mm')}">
+                                            </option>
+                                        </select>
+                                    </div>
+                                    <div class="banco-detail-field-error"
+                                         th:if="${openAcceptId == item.assignmentId().toString()}"
+                                         th:errors="*{slotId}"></div>
+                                </div>
+                            </div>
+
+                            <div class="assign-field">
+                                <span class="assign-label">Modalità *</span>
+                                <div class="cal-mode-tabs" role="group" aria-label="Modalità *">
+                                    <input class="cal-mode-radio modality-radio" type="radio"
+                                           name="modality" value="PRESENZA"
+                                           th:id="'mod-presenza-' + ${item.assignmentId()}"
+                                           th:checked="${openAcceptId != item.assignmentId().toString() or acceptForm.modality == null or acceptForm.modality.name() == 'PRESENZA'}">
+                                    <label class="cal-mode-tab" th:for="'mod-presenza-' + ${item.assignmentId()}">In presenza</label>
+                                    <input class="cal-mode-radio modality-radio" type="radio"
+                                           name="modality" value="DISTANZA"
+                                           th:id="'mod-distanza-' + ${item.assignmentId()}"
+                                           th:checked="${openAcceptId == item.assignmentId().toString() and acceptForm.modality != null and acceptForm.modality.name() == 'DISTANZA'}">
+                                    <label class="cal-mode-tab" th:for="'mod-distanza-' + ${item.assignmentId()}">A distanza</label>
+                                </div>
+                            </div>
+
+                            <div class="assign-fields-grid in-person-fields">
+                                <div class="assign-field">
+                                    <label class="assign-label">Luogo *</label>
+                                    <input type="text" name="location" class="req-input"
+                                           placeholder="Indirizzo / sede"
+                                           th:value="${openAcceptId == item.assignmentId().toString()} ? *{location} : ''"
+                                           th:classappend="${openAcceptId == item.assignmentId().toString() and #fields.hasErrors('location')} ? ' is-invalid'">
+                                    <div class="banco-detail-field-error"
+                                         th:if="${openAcceptId == item.assignmentId().toString()}"
+                                         th:errors="*{location}"></div>
+                                </div>
+
+                                <div class="assign-field">
+                                    <label class="assign-label">Referente *</label>
+                                    <input type="text" name="contactPerson" class="req-input"
+                                           placeholder="Nome referente"
+                                           th:value="${openAcceptId == item.assignmentId().toString()} ? *{contactPerson} : ''"
+                                           th:classappend="${openAcceptId == item.assignmentId().toString() and #fields.hasErrors('contactPerson')} ? ' is-invalid'">
+                                    <div class="banco-detail-field-error"
+                                         th:if="${openAcceptId == item.assignmentId().toString()}"
+                                         th:errors="*{contactPerson}"></div>
+                                </div>
+                            </div>
+
+                            <div class="assign-field remote-fields">
+                                <label class="assign-label">Collegamento videochiamata *</label>
+                                <input type="text" name="videoCallLink" class="req-input"
+                                       placeholder="https://..."
+                                       th:value="${openAcceptId == item.assignmentId().toString()} ? *{videoCallLink} : ''"
+                                       th:classappend="${openAcceptId == item.assignmentId().toString() and #fields.hasErrors('videoCallLink')} ? ' is-invalid'">
+                                <div class="banco-detail-field-error"
+                                     th:if="${openAcceptId == item.assignmentId().toString()}"
+                                     th:errors="*{videoCallLink}"></div>
+                            </div>
+
+                            <div class="assign-form-footer">
+                                <button type="submit" class="assign-btn-accept"
+                                        th:disabled="${#lists.isEmpty(item.availableSlots())}">
+                                    Conferma Accettazione
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </article>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{fragments/picus-chrome :: footer}"></div>
+<th:block th:replace="~{fragments/picus-chrome :: userMenuScript}"></th:block>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('[data-assign-toggle]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const targetId = btn.getAttribute('data-target');
+                const panel = document.getElementById(targetId);
+                if (!panel) return;
+                const willOpen = panel.hidden;
+                panel.hidden = !willOpen;
+                btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+            });
+        });
+
+        document.querySelectorAll('.assign-accept-panel').forEach(panel => {
+            const radios = panel.querySelectorAll('.modality-radio');
+            const inPerson = panel.querySelector('.in-person-fields');
+            const remote = panel.querySelector('.remote-fields');
+
+            function syncModality() {
+                const isRemote = panel.querySelector('input[value="DISTANZA"]').checked;
+                inPerson.style.display = isRemote ? 'none' : '';
+                remote.style.display = isRemote ? '' : 'none';
+                inPerson.querySelectorAll('input').forEach(i => i.disabled = isRemote);
+                remote.querySelectorAll('input').forEach(i => i.disabled = !isRemote);
+            }
+
+            radios.forEach(r => r.addEventListener('change', syncModality));
+            syncModality();
+        });
+
+        /* Esito: la motivazione è visibile (e abilitata all'invio) solo per "Non erogata". */
+        document.querySelectorAll('.assign-outcome-panel').forEach(panel => {
+            const reasonField = panel.querySelector('.assign-outcome-reason-field');
+            const reason = panel.querySelector('textarea[name="reason"]');
+            if (!reasonField || !reason) return;
+
+            function syncReasonVisibility() {
+                const isNonErogata = panel.querySelector('input[name="outcome"][value="NON_EROGATA"]').checked;
+                reasonField.style.display = isNonErogata ? '' : 'none';
+                reason.disabled = !isNonErogata;
+            }
+            panel.querySelectorAll('input[name="outcome"]').forEach(r => r.addEventListener('change', syncReasonVisibility));
+            syncReasonVisibility();
+        });
+
+        /* Misura suggerita: dropdown custom che si apre sempre verso il basso.
+           Il valore resta in un input hidden con lo stesso name del vecchio select. */
+        document.querySelectorAll('[data-assign-select]').forEach(wrapper => {
+            const btn = wrapper.querySelector('.assign-select-btn');
+            const list = wrapper.querySelector('.assign-select-list');
+            const valueSpan = wrapper.querySelector('.assign-select-value');
+            const input = wrapper.querySelector('input[type="hidden"]');
+            if (!btn || !list || !input) return;
+            const options = [...list.querySelectorAll('[role="option"]')];
+
+            function close() {
+                list.hidden = true;
+                btn.setAttribute('aria-expanded', 'false');
+                wrapper.classList.remove('is-open');
+            }
+            function open() {
+                document.querySelectorAll('[data-assign-select]').forEach(w => {
+                    if (w !== wrapper) {
+                        w.querySelector('.assign-select-list').hidden = true;
+                        w.querySelector('.assign-select-btn').setAttribute('aria-expanded', 'false');
+                        w.classList.remove('is-open');
+                    }
+                });
+                list.hidden = false;
+                btn.setAttribute('aria-expanded', 'true');
+                wrapper.classList.add('is-open');
+            }
+            function choose(option) {
+                options.forEach(o => o.setAttribute('aria-selected', o === option ? 'true' : 'false'));
+                input.value = option.dataset.value || '';
+                valueSpan.textContent = option.dataset.label;
+                close();
+                btn.focus();
+            }
+
+            // Etichetta iniziale dall'opzione selezionata lato server (riapertura dopo errori).
+            const preselected = options.find(o => o.getAttribute('aria-selected') === 'true');
+            if (preselected) valueSpan.textContent = preselected.dataset.label;
+
+            btn.addEventListener('click', () => { list.hidden ? open() : close(); });
+            btn.addEventListener('keydown', e => {
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    open();
+                    const sel = options.find(o => o.getAttribute('aria-selected') === 'true') || options[0];
+                    if (sel) sel.focus();
+                }
+            });
+            options.forEach((option, idx) => {
+                option.addEventListener('click', () => choose(option));
+                option.addEventListener('keydown', e => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        choose(option);
+                    } else if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        (options[idx + 1] || options[0]).focus();
+                    } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        (options[idx - 1] || options[options.length - 1]).focus();
+                    } else if (e.key === 'Home') {
+                        e.preventDefault();
+                        options[0].focus();
+                    } else if (e.key === 'End') {
+                        e.preventDefault();
+                        options[options.length - 1].focus();
+                    } else if (e.key === 'Escape') {
+                        e.preventDefault();
+                        close();
+                        btn.focus();
+                    } else if (e.key === 'Tab') {
+                        close();
+                    }
+                });
+            });
+            document.addEventListener('click', e => { if (!wrapper.contains(e.target)) close(); });
+        });
+    });
+</script>
+
+</body>
+</html>

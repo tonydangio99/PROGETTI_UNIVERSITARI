@@ -1,0 +1,54 @@
+@startuml deployment-view
+title Deployment View — PICUS (ADR-033, profilo deploy + sviluppo locale)
+
+skinparam shadowing false
+skinparam nodeStyle uml2
+
+actor "Utenti\n(Banco, OPT, Operatori)" as User
+
+node "Macchina / host PICUS\n(Docker Compose, profilo deploy)" {
+  node "proxy: Nginx\n(porta 80, HTTP - nessun TLS\nnel compose attuale)" as Proxy {
+    component "Reverse proxy HTTP\n(singolo backend app:8080)" as RevProxy
+    component "Pagina statica di manutenzione\n(maintenance.html + GIF)" as Maint
+    RevProxy .. Maint : se app giu (502/503/504)\n-> manutenzione 503 + Retry-After
+  }
+  node "app: PICUS monolite\n(JRE 21, porta 8080)" as App {
+    artifact "picus.jar" as Jar
+  }
+  node "mail: mail-service\n(JRE 21, porta 8080 interna)" as MailSvc {
+    artifact "picus-mail-service.jar" as MailJar
+  }
+  node "postgres: PostgreSQL 18\n(volume picus-data;\nporta 5432 pubblicata su host)" as Pg
+  node "backup: pg_dump cifrato\nogni ora su volume esterno" as Backup
+
+  Proxy --> App : reverse proxy HTTP
+  App --> Pg : JDBC
+  App --> MailSvc : REST interno\n/internal/mail/send
+  Backup --> Pg : dump orari cifrati
+}
+
+node "Macchina esterna (monitoraggio)" {
+  node "Uptime Kuma\n(URL :3001)" as Kuma {
+    component "Polling /actuator/health\ndi PICUS ogni 60s" as Poll
+  }
+}
+actor "Gestore tecnico" as Tech
+
+User --> Proxy : HTTP :80
+Kuma --> Proxy : health via proxy\n(solo IP monitor ammesso)
+Kuma --> Tech : email di allarme\ndopo 2 controlli falliti
+
+cloud "Server SMTP esterno" as SmtpExt
+MailSvc --> SmtpExt : consegna email\ndelle applicazioni
+
+note right of Proxy
+  Senza Docker (dev): PICUS con mvn
+  spring-boot:run (8080), SMTP in-process
+  diretto a Mailpit; il mail-service
+  sulla 8081 entra solo con il profilo
+  mail-http (default adapter
+  http://localhost:8081). Mailpit
+  standalone su 1025/8025.
+end note
+
+@enduml

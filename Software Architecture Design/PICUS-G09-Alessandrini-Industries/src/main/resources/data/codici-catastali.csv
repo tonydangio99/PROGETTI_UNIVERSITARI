@@ -1,0 +1,182 @@
+# Codici catastali (Belfiore) comuni italiani principali, comuni della Campania e Stati esteri
+belfiore_code,name,province
+A024,Acerra,NA
+A064,Afragola,NA
+A068,Agerola,NA
+A091,Agropoli,SA
+A106,Ailano,CE
+A110,Airola,BN
+A128,Albanella,SA
+A200,Alife,CE
+A230,Altavilla Silentina,SA
+A243,Alvignano,CE
+A251,Amalfi,SA
+A268,Anacapri,NA
+A271,Ancona,AN
+A294,Angri,SA
+A326,Aosta,AO
+A328,Apice,BN
+A330,Apollosa,BN
+A343,Aquara,SA
+A345,L'Aquila,AQ
+A399,Ariano Irpino,AV
+A455,Arzano,NA
+A489,Atripalda,AV
+A509,Avellino,AV
+A512,Aversa,CE
+A535,Bacoli,NA
+A612,Barano d'Ischia,NA
+A662,Bari,BA
+A717,Battipaglia,SA
+A755,Bellizzi,SA
+A783,Benevento,BN
+A944,Bologna,BO
+A952,Bolzano,BZ
+A970,Boscoreale,NA
+A971,Boscotrecase,NA
+B114,Brusciano,NA
+B354,Cagliari,CA
+B367,Caivano,NA
+B406,Calvizzano,NA
+B519,Campobasso,CB
+B603,Capaccio Paestum,SA
+B660,Capri,NA
+B715,Capua,CE
+B772,Cardito,NA
+B860,Casal di Principe,CE
+B872,Casalnuovo di Napoli,NA
+B880,Casamicciola Terme,NA
+B895,Casandrino,NA
+B946,Casavatore,NA
+B963,Caserta,CE
+B990,Casoria,NA
+C129,Castellammare di Stabia,NA
+C259,Castel Volturno,CE
+C351,Catania,CT
+C352,Catanzaro,CZ
+C361,Cava de' Tirreni,SA
+C495,Cercola,NA
+C525,Cerreto Sannita,BN
+C676,Ciciano,NA
+C932,Comiziano,NA
+D390,Eboli,SA
+D612,Firenze,FI
+D705,Foggia,FG
+D789,Forio,NA
+D790,Formia,LT
+D843,Frattamaggiore,NA
+D844,Frattaminore,NA
+D969,Genova,GE
+E054,Giugliano in Campania,NA
+E131,Gragnano,NA
+E205,Grumo Nevano,NA
+E281,Giffoni Valle Piana,SA
+E329,Ischia,NA
+E472,Latina,LT
+E506,Lecce,LE
+E791,Maddaloni,CE
+E838,Maiori,SA
+E923,Marano di Napoli,NA
+E932,Marcianise,CE
+E955,Mariglianella,NA
+E956,Marigliano,NA
+F023,Massa Lubrense,NA
+F138,Mercato San Severino,SA
+F141,Mercogliano,AV
+F152,Meta,NA
+F205,Milano,MI
+F268,Minori,SA
+F330,Modena,MO
+F352,Mondragone,CE
+F488,Monte di Procida,NA
+F593,Montesarchio,BN
+F637,Monza,MB
+F799,Mugnano di Napoli,NA
+F839,Napoli,NA
+F912,Nocera Inferiore,SA
+F913,Nocera Superiore,SA
+F924,Nola,NA
+G190,Ottaviano,NA
+G224,Padova,PD
+G230,Pagani,SA
+G273,Palermo,PA
+G295,Palma Campania,NA
+G337,Parma,PR
+G478,Perugia,PG
+G482,Pesaro,PU
+G487,Pescara,PE
+G535,Piacenza,PC
+G568,Piano di Sorrento,NA
+G596,Piedimonte Matese,CE
+G702,Pisa,PI
+G795,Poggiomarino,NA
+G812,Pollena Trocchia,NA
+G813,Pomigliano d'Arco,NA
+G814,Pompei,NA
+G838,Pontecagnano Faiano,SA
+G902,Portici,NA
+G932,Positano,SA
+G942,Potenza,PZ
+G964,Pozzuoli,NA
+G999,Prato,PO
+H072,Procida,NA
+H101,Qualiano,NA
+H114,Quarto,NA
+H199,Ravenna,RA
+H223,Reggio nell'Emilia,RE
+H224,Reggio di Calabria,RC
+H243,Ercolano,NA
+H403,Rimini,RN
+H501,Roma,RO
+H703,Salerno,SA
+H764,San Benedetto del Tronto,AP
+H834,San Giorgio a Cremano,NA
+H860,San Giuseppe Vesuviano,NA
+H931,San Marzano sul Sarno,SA
+I073,San Sebastiano al Vesuvio,NA
+I138,Sant'Agnello,NA
+I140,Sant'Anastasia,NA
+I158,Sant'Antimo,NA
+I162,Sant'Antonio Abate,NA
+I234,Santa Maria Capua Vetere,CE
+I293,San Valentino Torio,SA
+I438,Sarno,SA
+I469,Saviano,NA
+I483,Scafati,SA
+I754,Sessa Aurunca,CE
+I805,Solofra,AV
+I820,Somma Vesuviana,NA
+I862,Sorrento,NA
+I951,Striano,NA
+L084,Telese Terme,BN
+L120,Terzigno,NA
+L219,Torino,TO
+L245,Torre Annunziata,NA
+L259,Torre del Greco,NA
+L378,Trento,TN
+L388,Trecase,NA
+L424,Trieste,TS
+L483,Udine,UD
+L682,Varese,VA
+L736,Venezia,VE
+L781,Verona,VR
+L838,Vico Equense,NA
+L840,Vicenza,VI
+L906,Vietri sul Mare,SA
+M053,Villaricca,NA
+M115,Volla,NA
+Z100,Albania,EE
+Z102,Austria,EE
+Z103,Belgio,EE
+Z110,Francia,EE
+Z112,Germania,EE
+Z114,Regno Unito,EE
+Z126,Polonia,EE
+Z129,Romania,EE
+Z131,Spagna,EE
+Z133,Svizzera,EE
+Z138,Ucraina,EE
+Z330,Marocco,EE
+Z404,Stati Uniti d'America,EE
+Z600,Argentina,EE
+Z602,Brasile,EE

@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PICUS - Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/stylesheet.css" th:href="@{/css/stylesheet.css}">
+    <th:block th:replace="~{fragments/picus-chrome :: pwaHead}"></th:block>
+    <script th:replace="~{fragments/picus-chrome :: themeInitScript}"></script>
+</head>
+<body class="dashboard-body">
+
+<!-- NAVBAR SUPERIORE -->
+<div th:replace="~{fragments/picus-chrome :: navbar('dashboard')}"></div>
+
+<!-- GRIGLIA PRINCIPALE DELLE CARD -->
+<main class="dash-main">
+    <div class="dash-grid">
+
+        <!--/* CARD 1: Comunicazioni dal Banco (OPT e OPERATORE) */-->
+        <a th:href="@{/comunicazioni}"
+           sec:authorize="hasAnyRole('OPT', 'OPERATORE')"
+           class="dash-card accent-orange">
+            <div class="dash-card-body">
+                <h2 class="dash-card-title">
+                    Comunicazioni dal Banco
+                    <span th:if="${unreadCount != null and unreadCount > 0}"
+                          class="dash-card-pill"
+                          th:text="${unreadCount} + ' nuove'"></span>
+                </h2>
+                <p class="dash-card-desc">
+                    Accedi alla sezione contenente tutte le comunicazioni ufficiali inviate dal Centro Operativo
+                </p>
+            </div>
+            <div class="dash-card-media">
+                <img src="/images/card-comunicazioni.jpg"
+                     th:src="@{/images/card-comunicazioni.jpg}"
+                     alt="Comunicazioni dal Banco"
+                     class="dash-card-img">
+            </div>
+        </a>
+
+        <!--/* CARD 1 (BANCO): Invia una nuova comunicazione */-->
+        <a th:href="@{/banco/comunicazioni/nuova}"
+           sec:authorize="hasRole('BANCO')"
+           class="dash-card accent-orange">
+            <div class="dash-card-body">
+                <h2 class="dash-card-title">Invia una nuova comunicazione</h2>
+                <p class="dash-card-desc">
+                    Accedi alla sezione in cui puoi inviare avvisi ufficiali e verificare le conferme di lettura
+                </p>
+            </div>
+            <div class="dash-card-media">
+                <img src="/images/card-comunicazioni.jpg"
+                     th:src="@{/images/card-comunicazioni.jpg}"
+                     alt="Invia una nuova comunicazione"
+                     class="dash-card-img">
+            </div>
+        </a>
+
+        <!-- CARD 2: Catalogo Misure (Visibile a tutti i ruoli) -->
+        <a th:href="@{/catalogo}"
+           class="dash-card accent-green">
+            <div class="dash-card-body">
+                <h2 class="dash-card-title">Catalogo Misure</h2>
+                <p class="dash-card-desc">
+                    Consulta le misure di supporto attive all'interno del progetto PICUS
+                </p>
+            </div>
+            <div class="dash-card-media">
+                <img src="/images/card-catalogo.png"
+                     th:src="@{/images/card-catalogo.png}"
+                     alt="Catalogo Misure"
+                     class="dash-card-img">
+            </div>
+        </a>
+
+        <!--/* CARD 3: Calendario (OPT e OPERATORE) */-->
+        <a th:href="@{/calendario}"
+           sec:authorize="hasAnyRole('OPT', 'OPERATORE')"
+           class="dash-card accent-blue">
+            <div class="dash-card-body">
+                <h2 class="dash-card-title">Calendario</h2>
+                <p class="dash-card-desc">
+                    Puoi inserire e/o modificare le tue fasce orarie ed i giorni in cui sei disponibile ad erogare le misure da te offerte
+                </p>
+            </div>
+            <div class="dash-card-media">
+                <img src="/images/card-calendario.jpg"
+                     th:src="@{/images/card-calendario.jpg}"
+                     alt="Calendario"
+                     class="dash-card-img">
+            </div>
+        </a>
+
+        <!--/* CARD EXTRA PER RUOLO OPT: Dichiarazione Misure */-->
+        <a th:href="@{/dichiarazione-misure}"
+           sec:authorize="hasRole('OPT')"
+           class="dash-card accent-green">
+            <div class="dash-card-body">
+                <h2 class="dash-card-title">Dichiarazione Misure</h2>
+                <p class="dash-card-desc">
+                    Gestisci le misure dichiarate dalla sede OPT
+                </p>
+            </div>
+            <div class="dash-card-media">
+                <img src="/images/card-misure-opt.jpg"
+                     th:src="@{/images/card-misure-opt.jpg}"
+                     alt="Dichiarazione Misure"
+                     class="dash-card-img">
+            </div>
+        </a>
+
+        <!--/* CARD EXTRA PER RUOLO OPT: Report trimestrali (US#143) */-->
+        <a th:href="@{/opt/report-trimestrali}"
+           sec:authorize="hasRole('OPT')"
+           class="dash-card accent-orange">
+            <div class="dash-card-body">
+                <h2 class="dash-card-title">Report trimestrali</h2>
+                <p class="dash-card-desc">
+                    Riporta al Banco il numero di persone assistite per ciascuna misura erogata nel trimestre
+                </p>
+            </div>
+            <div class="dash-card-media">
+                <img src="/images/card-report-trimestrali-opt.png"
+                     th:src="@{/images/card-report-trimestrali-opt.png}"
+                     alt="Report trimestrali OPT"
+                     class="dash-card-img">
+            </div>
+        </a>
+
+        <!--/* CARD EXTRA PER RUOLO OPT: Le mie richieste */-->
+        <a th:href="@{/richieste}"
+           sec:authorize="hasRole('OPT')"
+           class="dash-card accent-blue">
+            <div class="dash-card-body">
+                <h2 class="dash-card-title">
+                    Le mie richieste
+                    <span th:if="${updatedRequestsCount != null and updatedRequestsCount > 0}"
+                          class="dash-card-pill"
+                          th:text="${updatedRequestsCount} + ' aggiornate'"></span>
+                </h2>
+                <p class="dash-card-desc">
+                    Monitora lo stato delle richieste inviate al Banco e gestisci le richieste in attesa
+                </p>
+            </div>
+            <div class="dash-card-media">
+                <img src="/images/card-richieste-ricevute.png"
+                     th:src="@{/images/card-richieste-ricevute.png}"
+                     alt="Le mie richieste"
+                     class="dash-card-img">
+            </div>
+        </a>
+
+        <!--/* CARD EXTRA PER RUOLI OPT e OPERATORE: Incarichi */-->
+        <a th:href="@{/incarichi}"
+           sec:authorize="hasAnyRole('OPT', 'OPERATORE')"
+           class="dash-card accent-orange">
+            <div class="dash-card-body">
+                <h2 class="dash-card-title">
+                    Incarichi
+                    <span th:if="${pendingAssignmentsCount != null and pendingAssignmentsCount > 0}"
+                          class="dash-card-pill"
+                          th:text="${pendingAssignmentsCount} + ' in attesa'"></span>
+                </h2>
+                <p class="dash-card-desc">
+                    Visualizza gli incarichi assegnati dal Banco e accetta o rifiuta le proposte di erogazione
+                </p>
+            </div>
+            <div class="dash-card-media">
+                <img src="/images/card-incarichi.jpg"
+                     th:src="@{/images/card-incarichi.jpg}"
+                     alt="Incarichi"
+                     class="dash-card-img">
+            </div>
+        </a>
+
+        <!--/* CARD OPERATORE: Scheda trimestrale (US#37) */-->
+        <a th:href="@{/schede}"
+           sec:authorize="hasRole('OPERATORE')"
+           th:if="${canAccessQuarterlyReports}"
+           class="dash-card accent-orange">
+            <div class="dash-card-body">
+                <h2 class="dash-card-title">
+                    Schede trimestrali
+                    <span th:if="${rejectedReportsCount != null and rejectedReportsCount.longValue() == 1}"
+                          class="dash-card-pill">1 aggiornamento</span>
+                    <span th:if="${rejectedReportsCount != null and rejectedReportsCount > 1}"
+                          class="dash-card-pill"
+                          th:text="${rejectedReportsCount} + ' aggiornamenti'"></span>
+                </h2>
+                <p class="dash-card-desc">
+                    Compila e invia al Banco la scheda di rendicontazione del trimestre e consulta le ricevute
+                </p>
+            </div>
+            <div class="dash-card-media">
+                <img src="/images/card-scheda-trimestrale.jpg"
+                     th:src="@{/images/card-scheda-trimestrale.jpg}"
+                     alt="Schede trimestrali"
+                     class="dash-card-img">
+            </div>
+        </a>
+
+        <!--/* CARD OPERATORE: Dichiarazione Misure (stessa card della dashboard OPT) */-->
+        <a th:href="@{/dichiarazione-misure}"
+           sec:authorize="hasRole('OPERATORE')"
+           class="dash-card accent-green">
+            <div class="dash-card-body">
+                <h2 class="dash-card-title">Dichiarazione Misure</h2>
+                <p class="dash-card-desc">
+                    Gestisci le misure dichiarate dalla sede OPT
+                </p>
+            </div>
+            <div class="dash-card-media">
+                <img src="/images/card-misure-opt.jpg"
+                     th:src="@{/images/card-misure-opt.jpg}"
+                     alt="Dichiarazione Misure"
+                     class="dash-card-img">
+            </div>
+        </a>
+
+        <!--/* CARD 3 PER RUOLO BANCO: Storico delle Comunicazioni */-->
+        <a th:href="@{/banco/comunicazioni}"
+           sec:authorize="hasRole('BANCO')"
+           class="dash-card accent-blue">
+            <div class="dash-card-body">
+                <h2 class="dash-card-title">Storico delle Comunicazioni</h2>
+                <p class="dash-card-desc">
+                    Accedi alla sezione in cui puoi visualizzare i messaggi inviati e verificare la conferma di lettura
+                </p>
+            </div>
+            <div class="dash-card-media">
+                <img src="/images/card-storico-comunicazioni.webp"
+                     th:src="@{/images/card-storico-comunicazioni.webp}"
+                     alt="Storico delle Comunicazioni"
+                     class="dash-card-img">
+            </div>
+        </a>
+
+        <!--/* CARD 4 PER RUOLO BANCO: Ricerca OPT ed Erogatori */-->
+        <a th:href="@{/banco/erogatori}"
+           sec:authorize="hasRole('BANCO')"
+           class="dash-card accent-green">
+            <div class="dash-card-body">
+                <h2 class="dash-card-title">Ricerca OPT ed Erogatori</h2>
+                <p class="dash-card-desc">
+                    Filtra le organizzazioni partner per misura offerta
+                </p>
+            </div>
+            <div class="dash-card-media">
+                <img src="/images/card-erogatori.jpg"
+                     th:src="@{/images/card-erogatori.jpg}"
+                     alt="Ricerca OPT ed Erogatori"
+                     class="dash-card-img">
+            </div>
+        </a>
+
+        <!--/* CARD 6 PER RUOLO BANCO: Gestione Account */-->
+        <a th:href="@{/banco/utenti}"
+           sec:authorize="hasRole('BANCO')"
+           class="dash-card accent-blue">
+            <div class="dash-card-body">
+                <h2 class="dash-card-title">Gestione Account</h2>
+                <p class="dash-card-desc">
+                    Crea e gestisci gli account di Organizzazioni Partner Territoriali (OPT) e Operatori
+                </p>
+            </div>
+            <div class="dash-card-media">
+                <img src="/images/card-gestione-account.jpg"
+                     th:src="@{/images/card-gestione-account.jpg}"
+                     alt="Gestione Account"
+                     class="dash-card-img">
+            </div>
+        </a>
+
+        <!--/* CARD 5 PER RUOLO BANCO: Richieste Ricevute */-->
+        <a th:href="@{/banco/richieste}"
+           sec:authorize="hasRole('BANCO')"
+           class="dash-card accent-orange">
+            <div class="dash-card-body">
+                <h2 class="dash-card-title">
+                    Richieste Ricevute
+                    <span th:if="${pendingBancoRequestsCount != null and pendingBancoRequestsCount > 0}"
+                          class="dash-card-pill"
+                          th:text="${pendingBancoRequestsCount} + ' in attesa'"></span>
+                </h2>
+                <p class="dash-card-desc">
+                    Visualizza le richieste inviate dalle OPT, gestisci approvazioni o rifiuti e proponi gli incarichi agli erogatori
+                </p>
+            </div>
+            <div class="dash-card-media">
+                <img src="/images/card-richieste-ricevute.png"
+                     th:src="@{/images/card-richieste-ricevute.png}"
+                     alt="Richieste Ricevute"
+                     class="dash-card-img">
+            </div>
+        </a>
+
+        <!--/* CARD 6 PER RUOLO BANCO: Rendicontazione trimestrale (US#98) */-->
+        <a th:href="@{/banco/rendicontazione}"
+           sec:authorize="hasRole('BANCO')"
+           class="dash-card accent-orange">
+            <div class="dash-card-body">
+                <h2 class="dash-card-title">
+                    Schede trimestrali
+                    <span th:if="${pendingBancoReportsCount != null and pendingBancoReportsCount > 0}"
+                          class="dash-card-pill"
+                          th:text="${pendingBancoReportsCount} + ' in attesa'"></span>
+                </h2>
+                <p class="dash-card-desc">
+                    Verifica le schede di rendicontazione inviate dagli Operatori ed effettua eventuali richieste di rettifica
+                </p>
+            </div>
+            <div class="dash-card-media">
+                <img src="/images/card-scheda-trimestrale.jpg"
+                     th:src="@{/images/card-scheda-trimestrale.jpg}"
+                     alt="Schede trimestrali"
+                     class="dash-card-img">
+            </div>
+        </a>
+
+        <!--/* CARD PER RUOLO BANCO: Sicurezza */-->
+        <a th:href="@{/banco/sicurezza}"
+           sec:authorize="hasRole('BANCO')"
+           class="dash-card accent-blue">
+            <div class="dash-card-body">
+                <h2 class="dash-card-title">Sicurezza</h2>
+                <p class="dash-card-desc">
+                    Consulta gli avvisi di sicurezza per tentativi di accesso non autorizzati ai dati degli utenti
+                </p>
+            </div>
+            <div class="dash-card-media">
+                <img src="/images/card-sicurezza.jpg"
+                     th:src="@{/images/card-sicurezza.jpg}"
+                     alt="Sicurezza"
+                     class="dash-card-img">
+            </div>
+        </a>
+
+        <!--/* CARD BANCO: Report trimestrali OPT (US#146) */-->
+        <a th:href="@{/banco/report-trimestrali}"
+           sec:authorize="hasRole('BANCO')"
+           class="dash-card accent-green">
+            <div class="dash-card-body">
+                <h2 class="dash-card-title">Report trimestrali OPT</h2>
+                <p class="dash-card-desc">
+                    Consulta i conteggi aggregati inviati dalle OPT, i totali per misura e le OPT che non hanno ancora inviato il report
+                </p>
+            </div>
+            <div class="dash-card-media">
+                <img src="/images/card-report-trimestrali-opt.png"
+                     th:src="@{/images/card-report-trimestrali-opt.png}"
+                     alt="Report trimestrali OPT"
+                     class="dash-card-img">
+            </div>
+        </a>
+
+    </div>
+</main>
+
+<!-- FOOTER ISTITUZIONALE -->
+<div th:replace="~{fragments/picus-chrome :: footer}"></div>
+
+<th:block th:replace="~{fragments/picus-chrome :: userMenuScript}"></th:block>
+
+</body>
+</html>

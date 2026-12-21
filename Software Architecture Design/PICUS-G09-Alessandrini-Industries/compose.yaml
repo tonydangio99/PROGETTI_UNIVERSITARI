@@ -1,0 +1,119 @@
+# PostgreSQL for the prod profile (ADR-004). Start it with: docker compose up -d
+# The password is read from the PICUS_DB_PASSWORD environment variable (or from a .env file).
+#
+# The whole deployment of ADR-033 (application, reverse proxy, backups) is in the "deploy"
+# profile: docker compose --profile deploy up -d --build
+# It also needs PICUS_DATA_KEY (ADR-027). Users reach PICUS through the proxy on PICUS_HTTP_PORT.
+services:
+  postgres:
+    image: postgres:18
+    # ADR-033: a crashed container comes back on its own.
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${PICUS_DB_NAME:-picus}
+      POSTGRES_USER: ${PICUS_DB_USERNAME:-picus}
+      POSTGRES_PASSWORD: ${PICUS_DB_PASSWORD:?set PICUS_DB_PASSWORD}
+    ports:
+      - "${PICUS_DB_PORT:-5432}:5432"
+    volumes:
+      - picus-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Test SMTP server for the dev profile (ADR-023): it keeps every email and shows it on
+  # http://localhost:8025, nothing reaches a real mailbox. Start it with: docker compose up -d mailpit
+  mailpit:
+    profiles: [dev]
+    image: axllent/mailpit:v1.34
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  # Standalone mail microservice: owns SMTP config and templates, called by the
+  # monolith through HttpMailService (profile "mail-http"). Internal network only.
+  mail:
+    profiles: [dev, deploy]
+    build: ./mail-service
+    image: picus-mail:latest
+    restart: unless-stopped
+    environment:
+      PICUS_SMTP_HOST: ${PICUS_SMTP_HOST:-mailpit}
+      PICUS_SMTP_PORT: ${PICUS_SMTP_PORT:-1025}
+      PICUS_SMTP_USERNAME: ${PICUS_SMTP_USERNAME:-}
+      PICUS_SMTP_PASSWORD: ${PICUS_SMTP_PASSWORD:-}
+      PICUS_MAIL_FROM: ${PICUS_MAIL_FROM:-noreply@picus.local}
+      PICUS_MAIL_INTERNAL_TOKEN: ${PICUS_MAIL_INTERNAL_TOKEN:-}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  app:
+    profiles: [deploy]
+    build: .
+    image: picus:latest
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod,mail-http
+      PICUS_DB_URL: jdbc:postgresql://postgres:5432/${PICUS_DB_NAME:-picus}
+      PICUS_DB_USERNAME: ${PICUS_DB_USERNAME:-picus}
+      PICUS_DB_PASSWORD: ${PICUS_DB_PASSWORD}
+      PICUS_DATA_KEY: ${PICUS_DATA_KEY}
+      PICUS_MAIL_SERVICE_URL: http://mail:8080
+      PICUS_MAIL_INTERNAL_TOKEN: ${PICUS_MAIL_INTERNAL_TOKEN:-}
+    # Same endpoint the external monitor polls; "unhealthy" shows up in docker compose ps.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  # Only entry point for the users (ADR-033): when the app is down it serves the maintenance page.
+  proxy:
+    profiles: [deploy]
+    image: nginx:1.29
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "${PICUS_HTTP_PORT:-80}:80"
+    environment:
+      # Address (or CIDR) of the external monitor, the only one allowed on /actuator/health.
+      PICUS_MONITOR_ALLOW: ${PICUS_MONITOR_ALLOW:-127.0.0.1}
+    volumes:
+      - ./deploy/nginx/templates:/etc/nginx/templates:ro
+      - ./deploy/nginx/html/maintenance.html:/usr/share/nginx/html/maintenance.html:ro
+      - ./deploy/nginx/html/picchio-paguro-manutenzione.gif:/usr/share/nginx/html/picchio-paguro-manutenzione.gif:ro
+
+  # Encrypted pg_dump every hour (RPO <= 1 h, ADR-033). PICUS_BACKUP_DIR must be a share on
+  # another node or storage: a backup next to the database dies with it.
+  backup:
+    profiles: [deploy]
+    image: postgres:18
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    environment:
+      PGHOST: postgres
+      PGDATABASE: ${PICUS_DB_NAME:-picus}
+      PGUSER: ${PICUS_DB_USERNAME:-picus}
+      PGPASSWORD: ${PICUS_DB_PASSWORD}
+      PICUS_BACKUP_PASSPHRASE: ${PICUS_BACKUP_PASSPHRASE}
+      PICUS_BACKUP_INTERVAL_SECONDS: ${PICUS_BACKUP_INTERVAL_SECONDS:-3600}
+    volumes:
+      - ./deploy/backup/backup.sh:/backup.sh:ro
+      - ${PICUS_BACKUP_DIR:-./backups}:/backups
+
+volumes:
+  picus-data:

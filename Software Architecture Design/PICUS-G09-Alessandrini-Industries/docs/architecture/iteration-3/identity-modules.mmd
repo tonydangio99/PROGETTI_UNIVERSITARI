@@ -1,0 +1,64 @@
+flowchart LR
+    subgraph ID["identity"]
+        subgraph I_WEB["web"]
+            LoginController["LoginController<br/>GET /, GET /login"]
+            DashboardController["DashboardController<br/>/dashboard, /banco, /opt, /operatore"]
+            RoleBasedSuccessHandler["RoleBasedSuccessHandler<br/>redirect per ruolo (US#5)"]
+        end
+
+        subgraph I_APP["application"]
+            PicusUserDetailsService["PicusUserDetailsService<br/>implementa UserDetailsService<br/>account bloccato se isLocked(now)"]
+            CurrentUserProviderImpl["CurrentUserProviderImpl"]
+            IdentityService["IdentityService<br/>registerUser(email, password, role)"]
+        end
+
+        subgraph I_DOM["domain"]
+            UserAccount["UserAccount<br/>id (= id del Recipient per OPT e Operatori),<br/>email, passwordHash, role, active,<br/>failedAttempts, lockedUntil<br/>registerFailedAttempt: 5 errori → blocco 15 min"]
+            UserAccountRepository["«interface»<br/>UserAccountRepository"]
+        end
+
+        subgraph I_INF["infrastructure"]
+            SecurityConfig["SecurityConfig<br/>SecurityFilterChain, BCrypt<br/>regole per prefisso (ADR-008, ADR-015, ADR-021)"]
+            LoginAttemptListener["LoginAttemptListener<br/>eventi di login riuscito / fallito"]
+            JpaUserAccountRepository["JpaUserAccountRepository"]
+            SpringDataUserAccountRepository["«Spring Data»<br/>SpringDataUserAccountRepository"]
+            UserAccountEntity["«JPA entity»<br/>UserAccountEntity<br/>picus_users"]
+        end
+
+        subgraph I_API["api"]
+            CurrentUserProvider["«interface»<br/>CurrentUserProvider<br/>currentUserId, currentRole"]
+            IdentityQueryService["«interface»<br/>IdentityQueryService<br/>findById, findByEmail"]
+            UserView["«record»<br/>UserView<br/>id, email, role, roleLabel"]
+            Role["«enumeration»<br/>Role<br/>BANCO, OPT, OPERATORE"]
+        end
+    end
+
+    SecurityConfig -->|configura| RoleBasedSuccessHandler
+    SecurityConfig -->|usa| PicusUserDetailsService
+    PicusUserDetailsService -->|usa| UserAccountRepository
+    LoginAttemptListener -->|usa| UserAccountRepository
+    CurrentUserProviderImpl -->|usa| UserAccountRepository
+    IdentityService -->|usa| UserAccountRepository
+    CurrentUserProviderImpl -.->|implementa| CurrentUserProvider
+    IdentityService -.->|implementa| IdentityQueryService
+    IdentityQueryService -->|restituisce| UserView
+    DashboardController -->|usa| IdentityQueryService
+    DashboardController -->|usa| CurrentUserProvider
+    CurrentUserProvider --> Role
+
+    UserAccount --> Role
+
+    JpaUserAccountRepository -.->|implementa| UserAccountRepository
+    JpaUserAccountRepository -->|delega| SpringDataUserAccountRepository
+    SpringDataUserAccountRepository -->|persiste| UserAccountEntity
+
+    classDef web fill:#DAE8FC,stroke:#6C8EBF,color:#1A3A5F
+    classDef app fill:#FFF2CC,stroke:#D6B656,color:#5C4A0B
+    classDef dom fill:#D5E8D4,stroke:#82B366,color:#27500A
+    classDef inf fill:#FAE3D9,stroke:#D79B6E,color:#712B13
+    classDef api fill:#E1D5E7,stroke:#9673A6,color:#3C3489
+    class LoginController,DashboardController,RoleBasedSuccessHandler web
+    class PicusUserDetailsService,CurrentUserProviderImpl,IdentityService app
+    class UserAccount,UserAccountRepository dom
+    class SecurityConfig,LoginAttemptListener,JpaUserAccountRepository,SpringDataUserAccountRepository,UserAccountEntity inf
+    class CurrentUserProvider,IdentityQueryService,UserView,Role api

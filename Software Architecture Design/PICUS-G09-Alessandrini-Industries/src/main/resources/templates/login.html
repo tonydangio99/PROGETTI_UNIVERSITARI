@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PICUS - Login</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../static/css/stylesheet.css" th:href="@{/css/stylesheet.css}">
+    <th:block th:replace="~{fragments/picus-chrome :: pwaHead}"></th:block>
+    <script th:replace="~{fragments/picus-chrome :: themeInitScript}"></script>
+</head>
+<body>
+
+<div class="page-wrapper">
+
+    <!-- HEADER SUPERIORE -->
+    <header class="card-box top-bar">
+        <div class="login-brand">
+            <img src="../static/images/picus-logo.png"
+                 th:src="@{/images/picus-logo.png}"
+                 alt="PICUS"
+                 class="login-brand-icon picus-logo-light">
+            <img src="../static/images/picus-logo-dark.png"
+                 th:src="@{/images/picus-logo-dark.png}"
+                 alt="" aria-hidden="true"
+                 class="login-brand-icon picus-logo-dark">
+            <h1 class="brand-picus">PICUS<sup>™</sup></h1>
+        </div>
+        <img src="../static/images/image.png" th:src="@{/images/image.png}" alt="Banco Alimentare" class="logo-banco">
+    </header>
+
+    <!-- CARD PRINCIPALE DI LOGIN -->
+    <main class="card-box login-card">
+        <div class="login-content">
+            <h2 class="login-title">Effettua l'accesso alla piattaforma</h2>
+
+            <!-- Messaggi di stato Thymeleaf / Spring Security -->
+            <div th:if="${param.error}" class="alert-box alert-danger">
+                Credenziali non valide. Riprova.
+            </div>
+            <div th:if="${param.locked}" class="alert-box alert-danger">
+                Account temporaneamente bloccato per 15 minuti dopo 5 tentativi di accesso falliti consecutivi.
+            </div>
+            <div th:if="${param.logout}" class="alert-box alert-info">
+                Disconnessione effettuata con successo.
+            </div>
+            <div th:if="${param.reset}" class="alert-box alert-success">
+                Password reimpostata con successo. Ora puoi accedere con la nuova password.
+            </div>
+
+            <form th:action="@{/login}" method="post" class="login-form">
+                <div class="form-group">
+                    <label for="username" class="field-label">INSERISCI L'EMAIL</label>
+                    <input type="email"
+                           id="username"
+                           name="username"
+                           class="field-input"
+                           placeholder="nome@dominio.it"
+                           required
+                           autofocus>
+                </div>
+
+                <div class="form-group">
+                    <label for="password" class="field-label">INSERISCI LA PASSWORD</label>
+                    <input type="password"
+                           id="password"
+                           name="password"
+                           class="field-input"
+                           placeholder="••••••••"
+                           required>
+                </div>
+
+                <p class="forgot-password">
+                    PASSWORD DIMENTICATA? <a th:href="@{/forgot-password}" class="forgot-link">CLICCA QUI!</a>
+                </p>
+
+                <button type="submit" class="btn-login">LOGIN</button>
+            </form>
+
+            <hr class="section-divider" th:if="${showDemoAccounts}">
+
+            <div class="demo-section" th:if="${showDemoAccounts}">
+                <p class="demo-title">
+                    Account Demo (Password: <span class="demo-pwd">password</span> )
+                </p>
+                <ul class="demo-list">
+                    <li>Banco(Admin): admin@banco.it</li>
+                    <li>OPT: aversa@opt.it</li>
+                    <li>Operatore: rossi@operatore.it</li>
+                    <li>Operatore esterno OPT: conti@operatore.it</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- IMMAGINE CON TAGLIO DIAGONALE -->
+        <div class="login-hero">
+            <img src="../static/images/layer-1.png" th:src="@{/images/layer-1.png}" alt="Volontari Banco Alimentare" class="hero-image">
+        </div>
+    </main>
+
+    <!-- FOOTER INFERIORE -->
+    <footer class="card-box login-footer">
+        <div class="dash-footer-inner">
+            <!-- Colonna 1: Banco Alimentare + Alessandrini Industries -->
+            <div class="footer-col-left">
+                <img src="../static/images/image.png"
+                     th:src="@{/images/image.png}"
+                     alt="Banco Alimentare"
+                     class="footer-logo-banco">
+
+                <div class="footer-legal-text">
+                    <p>Copyright © 2014 Fondazione Banco Alimentare ETS</p>
+                    <p>Tutti i diritti riservati.</p>
+                    <p>Via Legnone, 4 - 20158 Milano</p>
+                    <p>Tel: 02-896584.50</p>
+                    <p>E-mail: <a href="mailto:info@bancoalimentare.it">info@bancoalimentare.it</a> C.F. 97075370151</p>
+                </div>
+
+                <div class="footer-powered">
+                    <img src="../static/images/alessandrini-emblem.png"
+                         th:src="@{/images/alessandrini-emblem.png}"
+                         alt="Alessandrini Industries"
+                         class="footer-logo-alessandrini picus-logo-light">
+                    <img src="../static/images/alessandrini-emblem-dark.png"
+                         th:src="@{/images/alessandrini-emblem-dark.png}"
+                         alt="" aria-hidden="true"
+                         class="footer-logo-alessandrini picus-logo-dark">
+                    <div>
+                        <span class="footer-powered-label">POWERED BY</span>
+                        <p class="footer-powered-brand">Alessandrini Industries™ <span>© 2026. All rights reserved.</span></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Colonna 2: Fondazione Cariplo -->
+            <div class="footer-col-center">
+                <p class="footer-thanks-text">Si ringrazia la</p>
+                <img src="../static/images/fondazione-cariplo.png"
+                     th:src="@{/images/fondazione-cariplo.png}"
+                     alt="Fondazione Cariplo"
+                     class="footer-logo-cariplo"
+                     onerror="this.outerHTML='<div class=\'footer-partner-fallback\'>fondazione <strong>cariplo</strong></div>'">
+                <p class="footer-thanks-text">
+                    per il sostegno alle attività della Fondazione Banco Alimentare ETS
+                </p>
+            </div>
+
+            <!-- Colonna 3: CDO Opere Sociali -->
+            <div class="footer-col-right">
+                <img src="../static/images/cdo-opere-sociali.png"
+                     th:src="@{/images/cdo-opere-sociali.png}"
+                     alt="Membro della CDO Opere Sociali"
+                     class="footer-logo-cdo"
+                     onerror="this.outerHTML='<div class=\'footer-partner-fallback\'><span>MEMBRO DELLA</span><br><strong>cdo</strong> Opere Sociali</div>'">
+            </div>
+        </div>
+    </footer>
+
+</div>
+
+</body>
+</html>

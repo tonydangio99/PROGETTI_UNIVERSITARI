@@ -1,0 +1,55 @@
+flowchart LR
+    subgraph CAT["catalog"]
+        subgraph K_WEB["web"]
+            CatalogController["CatalogController<br/>GET /catalogo (tutti)"]
+            CatalogAdminController["CatalogAdminController<br/>/banco/catalogo/** (BANCO)"]
+            MeasureForm["MeasureForm"]
+        end
+
+        subgraph K_APP["application"]
+            CatalogService["CatalogService<br/>add, update, deactivate"]
+        end
+
+        subgraph K_DOM["domain"]
+            SupportMeasure["SupportMeasure<br/>active, deactivate()"]
+            SupportMeasureId["«value object»<br/>SupportMeasureId (UUID)"]
+            SupportMeasureRepository["«interface»<br/>SupportMeasureRepository"]
+        end
+
+        subgraph K_INF["infrastructure"]
+            JpaSupportMeasureRepository["JpaSupportMeasureRepository"]
+            SpringDataSupportMeasureRepository["«Spring Data»<br/>SpringDataSupportMeasureRepository"]
+            SupportMeasureEntity["«JPA entity»<br/>SupportMeasureEntity<br/>support_measures"]
+        end
+
+        subgraph K_API["api (sola lettura, ADR-014)"]
+            CatalogQueryService["«interface»<br/>CatalogQueryService<br/>findActiveMeasures, findById,<br/>findByIds, isActive"]
+            MeasureDto["«record»<br/>MeasureDto"]
+        end
+    end
+
+    CatalogController -->|chiama| CatalogService
+    CatalogAdminController -->|chiama| CatalogService
+    CatalogAdminController -->|usa| MeasureForm
+
+    CatalogService -.->|implementa| CatalogQueryService
+    CatalogQueryService -->|restituisce| MeasureDto
+
+    CatalogService -->|coordina| SupportMeasure
+    CatalogService -->|usa| SupportMeasureRepository
+    SupportMeasure --> SupportMeasureId
+
+    JpaSupportMeasureRepository -.->|implementa| SupportMeasureRepository
+    JpaSupportMeasureRepository -->|delega| SpringDataSupportMeasureRepository
+    SpringDataSupportMeasureRepository -->|persiste| SupportMeasureEntity
+
+    classDef web fill:#DAE8FC,stroke:#6C8EBF,color:#1A3A5F
+    classDef app fill:#FFF2CC,stroke:#D6B656,color:#5C4A0B
+    classDef dom fill:#D5E8D4,stroke:#82B366,color:#27500A
+    classDef inf fill:#FAE3D9,stroke:#D79B6E,color:#712B13
+    classDef api fill:#E1D5E7,stroke:#9673A6,color:#3C3489
+    class CatalogController,CatalogAdminController,MeasureForm web
+    class CatalogService app
+    class SupportMeasure,SupportMeasureId,SupportMeasureRepository dom
+    class JpaSupportMeasureRepository,SpringDataSupportMeasureRepository,SupportMeasureEntity inf
+    class CatalogQueryService,MeasureDto api

@@ -1,0 +1,7 @@
+# Test-only fixed encryption key (ADR-027): loaded by the test classes annotated with
+# @ActiveProfiles("test"), which would otherwise each generate a different ephemeral key
+# and fail to decrypt rows shared through the in-memory H2 database written by other
+# contexts. Same dummy all-zero 32-byte Base64 value as application-default.yml and
+# pom.xml (Surefire); not a secret, tests only.
+picus:
+  data-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=

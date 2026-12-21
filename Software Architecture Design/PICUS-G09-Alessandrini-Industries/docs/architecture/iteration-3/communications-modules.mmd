@@ -1,0 +1,89 @@
+flowchart LR
+    subgraph COMM["communications"]
+        subgraph C_WEB["web"]
+            CommunicationController["CommunicationController<br/>/banco/comunicazioni/** (BANCO)<br/>invio, inviate, ricevute"]
+            InboxController["InboxController<br/>/comunicazioni/** (OPT, OPERATORE)<br/>inbox, apertura"]
+            NewCommunicationForm["NewCommunicationForm"]
+            UnreadCountAdvice["UnreadCountAdvice<br/>badge non lette (US#25)"]
+        end
+
+        subgraph C_APP["application"]
+            CommunicationService["CommunicationService"]
+            RecipientSelector["«interface»<br/>RecipientSelector (ADR-011)"]
+            AllUsersSelector["AllUsersSelector"]
+            ByMeasureSelector["ByMeasureSelector"]
+            SingleUserSelector["SingleUserSelector"]
+            CommViews["«record»<br/>InboxItemView · ReceiptView<br/>SentCommunicationSummaryView<br/>SentCommunicationDetailView"]
+            CommErrors["«exception»<br/>InvalidRecipientSelectionException<br/>NotFoundException (ADR-012)"]
+        end
+
+        subgraph C_DOM["domain"]
+            Communication["Communication"]
+            ReadReceipt["ReadReceipt"]
+            ReceiptStatus["«enumeration»<br/>ReceiptStatus"]
+            SelectionMode["«enumeration»<br/>SelectionMode"]
+            CommunicationRepository["«interface»<br/>CommunicationRepository"]
+            ReadReceiptRepository["«interface»<br/>ReadReceiptRepository"]
+        end
+
+        subgraph C_INF["infrastructure"]
+            JpaCommunicationRepository["JpaCommunicationRepository"]
+            JpaReadReceiptRepository["JpaReadReceiptRepository"]
+            SpringDataCommunicationRepository["«Spring Data»<br/>SpringDataCommunicationRepository"]
+            SpringDataReadReceiptRepository["«Spring Data»<br/>SpringDataReadReceiptRepository"]
+            CommunicationEntity["«JPA entity»<br/>CommunicationEntity<br/>communications"]
+            ReadReceiptEntity["«JPA entity»<br/>ReadReceiptEntity<br/>read_receipts"]
+        end
+    end
+
+    subgraph EXT["api di altri moduli"]
+        RecipientQueryService["«interface»<br/>RecipientQueryService<br/>organizations.api"]
+        CatalogQueryService["«interface»<br/>CatalogQueryService<br/>catalog.api"]
+        CurrentUserProvider["«interface»<br/>CurrentUserProvider<br/>identity.api"]
+    end
+
+    CommunicationController -->|chiama| CommunicationService
+    InboxController -->|chiama| CommunicationService
+    UnreadCountAdvice -->|chiama| CommunicationService
+    CommunicationController -->|usa| NewCommunicationForm
+
+    CommunicationService -->|delega| RecipientSelector
+    AllUsersSelector -.->|implementa| RecipientSelector
+    ByMeasureSelector -.->|implementa| RecipientSelector
+    SingleUserSelector -.->|implementa| RecipientSelector
+
+    CommunicationService -->|coordina| Communication
+    CommunicationService -->|coordina| ReadReceipt
+    CommunicationService -->|usa| CommunicationRepository
+    CommunicationService -->|usa| ReadReceiptRepository
+    Communication --> SelectionMode
+    ReadReceipt --> ReceiptStatus
+
+    JpaCommunicationRepository -.->|implementa| CommunicationRepository
+    JpaReadReceiptRepository -.->|implementa| ReadReceiptRepository
+    JpaCommunicationRepository -->|delega| SpringDataCommunicationRepository
+    JpaReadReceiptRepository -->|delega| SpringDataReadReceiptRepository
+    SpringDataCommunicationRepository -->|persiste| CommunicationEntity
+    SpringDataReadReceiptRepository -->|persiste| ReadReceiptEntity
+
+    AllUsersSelector -->|usa| RecipientQueryService
+    ByMeasureSelector -->|usa| RecipientQueryService
+    SingleUserSelector -->|usa| RecipientQueryService
+    ByMeasureSelector -->|usa| CatalogQueryService
+    CommunicationService -->|"usa (misure nel form)"| CatalogQueryService
+    CommunicationService -->|"usa (utenti nel form)"| RecipientQueryService
+    CommunicationService -->|usa| CurrentUserProvider
+    UnreadCountAdvice -->|"usa (ruolo)"| CurrentUserProvider
+    CommunicationService -->|restituisce| CommViews
+    CommunicationService -->|lancia| CommErrors
+
+    classDef web fill:#DAE8FC,stroke:#6C8EBF,color:#1A3A5F
+    classDef app fill:#FFF2CC,stroke:#D6B656,color:#5C4A0B
+    classDef dom fill:#D5E8D4,stroke:#82B366,color:#27500A
+    classDef inf fill:#FAE3D9,stroke:#D79B6E,color:#712B13
+    classDef api fill:#E1D5E7,stroke:#9673A6,color:#3C3489
+    class CommunicationController,InboxController,NewCommunicationForm,UnreadCountAdvice web
+    class CommunicationService,RecipientSelector,AllUsersSelector,ByMeasureSelector,SingleUserSelector,CommViews,CommErrors app
+    class Communication,ReadReceipt,ReceiptStatus,SelectionMode,CommunicationRepository,ReadReceiptRepository dom
+    class JpaCommunicationRepository,JpaReadReceiptRepository,SpringDataCommunicationRepository,SpringDataReadReceiptRepository,CommunicationEntity,ReadReceiptEntity inf
+    class RecipientQueryService,CatalogQueryService,CurrentUserProvider api

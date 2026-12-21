@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PICUS - Nuova Comunicazione</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/stylesheet.css" th:href="@{/css/stylesheet.css}">
+    <th:block th:replace="~{fragments/picus-chrome :: pwaHead}"></th:block>
+    <script th:replace="~{fragments/picus-chrome :: themeInitScript}"></script>
+</head>
+<body class="dashboard-body">
+
+<div th:replace="~{fragments/picus-chrome :: navbar('nuova-comunicazione')}"></div>
+
+<main class="comm-main">
+    <section class="comm-card">
+        <div class="comm-header">
+            <h1 class="comm-title">Nuova Comunicazione</h1>
+            <p class="comm-subtitle">Compila i campi sottostanti per poter inoltrare una nuova comunicazione</p>
+        </div>
+
+        <div th:if="${successMessage}" class="comm-alert-success" role="status" th:text="${successMessage}">
+            Comunicazione inviata con successo
+        </div>
+        <div th:if="${errorMessage}" class="cat-alert cat-alert-error" role="alert" th:text="${errorMessage}"></div>
+
+        <form th:action="@{/banco/comunicazioni}" th:object="${form}" method="post" enctype="multipart/form-data" novalidate class="comm-form">
+            <div class="comm-form-grid">
+                <!-- Colonna sinistra: Destinatari -->
+                <fieldset class="comm-fieldset" id="destinatari"
+                          th:classappend="${#fields.hasErrors('mode') or #fields.hasErrors('measureId') or #fields.hasErrors('recipientId') or #fields.hasErrors('recipientIds')} ? 'border-danger'">
+                    <legend class="comm-label">Destinatari <span class="comm-required">*</span></legend>
+
+                    <div class="comm-radio-group form-check">
+                        <label class="comm-radio-label" for="mode-all">
+                            <input class="comm-radio-input" type="radio" th:field="*{mode}" value="ALL_USERS" id="mode-all">
+                            <span class="comm-radio-control" aria-hidden="true"></span>
+                            <span class="comm-radio-text">Tutti gli Utenti</span>
+                        </label>
+                    </div>
+
+                    <div class="comm-radio-group form-check">
+                        <label class="comm-radio-label" for="mode-measure">
+                            <input class="comm-radio-input" type="radio" th:field="*{mode}" value="BY_MEASURE" id="mode-measure">
+                            <span class="comm-radio-control" aria-hidden="true"></span>
+                            <span class="comm-radio-text">Per Misura erogata</span>
+                        </label>
+                        <div class="comm-select-wrapper">
+                            <select th:field="*{measureId}" class="comm-select" aria-label="Misura"
+                                    th:classappend="${#fields.hasErrors('measureId')} ? 'is-invalid'">
+                                <option value="">Seleziona Misura</option>
+                                <option th:each="m : ${measures}" th:value="${m.id()}" th:text="${m.name()}">Sostegno Psicologico</option>
+                            </select>
+                            <div class="invalid-feedback" th:errors="*{measureId}"></div>
+                        </div>
+                    </div>
+
+                    <div class="comm-radio-group form-check">
+                        <label class="comm-radio-label" for="mode-selected">
+                            <input class="comm-radio-input" type="radio" th:field="*{mode}" value="SELECTED_USERS" id="mode-selected">
+                            <span class="comm-radio-control" aria-hidden="true"></span>
+                            <span class="comm-radio-text">Utenti selezionati (OPT o Operatore)</span>
+                        </label>
+                        <!-- Ricerca destinatari in stile co-author: digita per filtrare,
+                             clicca un suggerimento per aggiungerlo come chip rimovibile. -->
+                        <div class="comm-recipient-picker" id="recipientPicker">
+                            <div class="comm-recipient-field">
+                                <input type="text" id="recipientSearch" class="comm-input comm-recipient-search"
+                                       placeholder="Cerca per nome o tipo..." autocomplete="off"
+                                       aria-label="Cerca destinatario" aria-expanded="false"
+                                       aria-controls="recipientSuggestions">
+                                <button type="button" class="comm-recipient-add-btn" id="recipientAddBtn"
+                                        aria-label="Sfoglia i destinatari" aria-expanded="false"
+                                        aria-controls="recipientSuggestions" title="Aggiungi destinatario">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <circle cx="10" cy="8" r="3.5"></circle>
+                                        <path d="M3.5 20c1-3.2 3.4-5 6.5-5s5.5 1.8 6.5 5"></path>
+                                        <path d="M18.5 12.5v6"></path>
+                                        <path d="M15.5 15.5h6"></path>
+                                    </svg>
+                                </button>
+                                <ul class="comm-recipient-suggestions" id="recipientSuggestions"
+                                    role="listbox" aria-label="Destinatari disponibili" hidden></ul>
+                            </div>
+                            <div class="comm-recipient-chips" id="recipientChips" aria-live="polite"></div>
+                            <div id="recipientSelectedValues"></div>
+                            <div class="invalid-feedback" th:errors="*{recipientIds}"
+                                 th:classappend="${#fields.hasErrors('recipientIds')} ? 'is-invalid'"></div>
+                        </div>
+                    </div>
+
+                    <div class="comm-error-banner" th:if="${#fields.hasErrors('mode')}" th:errors="*{mode}"></div>
+                </fieldset>
+
+                <!-- Colonna destra: Oggetto & Testo -->
+                <div class="comm-content-col">
+                    <div class="comm-field">
+                        <label for="subject" class="comm-label">Oggetto <span class="comm-required">*</span></label>
+                        <input type="text" th:field="*{subject}" class="comm-input" maxlength="255"
+                               th:classappend="${#fields.hasErrors('subject')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{subject}"></div>
+                    </div>
+
+                    <div class="comm-field comm-field-body">
+                        <div class="comm-body-header">
+                            <label for="body" class="comm-label">Testo della Comunicazione<span class="comm-required">*</span></label>
+                            <label for="attachmentsInput"
+                                   class="comm-attach-btn"
+                                   title="Allega file (PDF, PNG, JPEG, DOCX, XLSX, ODT - max 5 file, 10 MB ciascuno)"
+                                   aria-label="Allega file">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+                                </svg>
+                            </label>
+                            <input type="file"
+                                   id="attachmentsInput"
+                                   name="attachments"
+                                   multiple
+                                   accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx,.odt,application/pdf,image/png,image/jpeg,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.oasis.opendocument.text"
+                                   class="usr-avatar-file-input">
+                        </div>
+                        <textarea th:field="*{body}" rows="10" class="comm-textarea" maxlength="5000"
+                                  th:classappend="${#fields.hasErrors('body')} ? 'is-invalid'"></textarea>
+                        <div class="invalid-feedback" th:errors="*{body}"></div>
+                        <div id="attachmentsList" class="comm-attachments-preview" hidden></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="comm-actions">
+                <button type="submit" class="comm-submit-btn">Invia Comunicazione</button>
+            </div>
+        </form>
+    </section>
+</main>
+
+<div th:replace="~{fragments/picus-chrome :: footer}"></div>
+<th:block th:replace="~{fragments/picus-chrome :: userMenuScript}"></th:block>
+
+<script th:inline="javascript">
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- Picker destinatari multipli (stile co-author di GitHub Desktop) ---
+        const picker = document.getElementById('recipientPicker');
+        const recipientSearch = document.getElementById('recipientSearch');
+        const recipientAddBtn = document.getElementById('recipientAddBtn');
+        const recipientSuggestions = document.getElementById('recipientSuggestions');
+        const recipientChips = document.getElementById('recipientChips');
+        const recipientValues = document.getElementById('recipientSelectedValues');
+        const ALL_RECIPIENTS = /*[[${recipients}]]*/ [];
+        const PRESELECTED_IDS = /*[[${form.recipientIds}]]*/ [];
+        const selectedRecipients = new Map();
+
+        function initialsOf(name) {
+            const words = String(name || '').replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/).filter(Boolean);
+            return (words.slice(0, 2).map(w => w[0].toUpperCase()).join('')) || '?';
+        }
+
+        function avatarSpan(name, chip) {
+            const span = document.createElement('span');
+            span.className = 'comm-recipient-avatar';
+            span.setAttribute('aria-hidden', 'true');
+            span.textContent = initialsOf(name);
+            if (chip) span.classList.add('comm-recipient-chip-avatar');
+            return span;
+        }
+
+        function renderRecipientChips() {
+            recipientChips.innerHTML = '';
+            recipientValues.innerHTML = '';
+            selectedRecipients.forEach(recipient => {
+                const chip = document.createElement('span');
+                chip.className = 'comm-recipient-chip';
+                chip.appendChild(avatarSpan(recipient.displayName, true));
+                const label = document.createElement('span');
+                label.textContent = recipient.displayName + ' (' + recipient.type + ')';
+                chip.appendChild(label);
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'comm-recipient-chip-remove';
+                removeBtn.setAttribute('aria-label', 'Rimuovi ' + recipient.displayName);
+                removeBtn.textContent = '×';
+                removeBtn.addEventListener('click', () => {
+                    selectedRecipients.delete(recipient.id);
+                    renderRecipientChips();
+                    recipientSearch.focus();
+                });
+                chip.appendChild(removeBtn);
+                recipientChips.appendChild(chip);
+
+                const hidden = document.createElement('input');
+                hidden.type = 'hidden';
+                hidden.name = 'recipientIds';
+                hidden.value = recipient.id;
+                recipientValues.appendChild(hidden);
+            });
+        }
+
+        function setSuggestionsVisible(visible) {
+            recipientSuggestions.hidden = !visible;
+            recipientSearch.setAttribute('aria-expanded', visible ? 'true' : 'false');
+            if (recipientAddBtn) {
+                recipientAddBtn.setAttribute('aria-expanded', visible ? 'true' : 'false');
+            }
+        }
+
+        function renderRecipientSuggestions() {
+            const query = recipientSearch.value.trim().toLowerCase();
+            const matches = ALL_RECIPIENTS.filter(r => !selectedRecipients.has(r.id) &&
+                (query === '' || r.displayName.toLowerCase().includes(query) ||
+                 String(r.type).toLowerCase().includes(query))).slice(0, 8);
+            recipientSuggestions.innerHTML = '';
+            if (!matches.length) {
+                setSuggestionsVisible(false);
+                return;
+            }
+            matches.forEach(recipient => {
+                const item = document.createElement('li');
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'comm-recipient-suggestion';
+                button.setAttribute('role', 'option');
+                button.appendChild(avatarSpan(recipient.displayName, false));
+                const name = document.createElement('span');
+                name.className = 'comm-recipient-suggestion-name';
+                name.textContent = recipient.displayName;
+                button.appendChild(name);
+                const type = document.createElement('span');
+                type.className = 'comm-recipient-suggestion-type';
+                type.textContent = recipient.type;
+                button.appendChild(type);
+                button.addEventListener('mousedown', event => {
+                    event.preventDefault();
+                    selectedRecipients.set(recipient.id, recipient);
+                    renderRecipientChips();
+                    recipientSearch.value = '';
+                    setSuggestionsVisible(false);
+                    recipientSearch.focus();
+                });
+                item.appendChild(button);
+                recipientSuggestions.appendChild(item);
+            });
+            setSuggestionsVisible(true);
+        }
+
+        function clearRecipientSelection() {
+            selectedRecipients.clear();
+            recipientSearch.value = '';
+            setSuggestionsVisible(false);
+            renderRecipientChips();
+        }
+
+        if (picker) {
+            (PRESELECTED_IDS || []).forEach(id => {
+                const found = ALL_RECIPIENTS.find(r => String(r.id) === String(id));
+                if (found) selectedRecipients.set(found.id, found);
+            });
+            renderRecipientChips();
+            // La lista compare solo digitando (ricerca per miglior corrispondenza)
+            // o con il pulsante omino+: il semplice click/focus sul campo non la apre
+            // (dopo una selezione il campo resta focused e il click non rifarebbe scattare il focus).
+            recipientSearch.addEventListener('input', renderRecipientSuggestions);
+            recipientSearch.addEventListener('blur', () => setTimeout(() => setSuggestionsVisible(false), 150));
+            recipientSearch.addEventListener('keydown', event => {
+                if (event.key === 'Escape') {
+                    setSuggestionsVisible(false);
+                }
+            });
+            if (recipientAddBtn) {
+                recipientAddBtn.addEventListener('mousedown', event => event.preventDefault());
+                recipientAddBtn.addEventListener('click', () => {
+                    if (recipientSuggestions.hidden) {
+                        renderRecipientSuggestions();
+                        recipientSearch.focus();
+                    } else {
+                        setSuggestionsVisible(false);
+                        recipientSearch.focus();
+                    }
+                });
+            }
+        }
+
+        const radios = document.querySelectorAll('#destinatari input[type="radio"]');
+
+        function syncSelects() {
+            radios.forEach(radio => {
+                const group = radio.closest('.form-check');
+                const select = group.querySelector('select');
+                if (select) {
+                    select.disabled = !radio.checked;
+                    if (!radio.checked) {
+                        select.value = '';
+                    }
+                }
+                if (picker && group.contains(picker)) {
+                    recipientSearch.disabled = !radio.checked;
+                    if (recipientAddBtn) recipientAddBtn.disabled = !radio.checked;
+                    picker.classList.toggle('is-disabled', !radio.checked);
+                    if (!radio.checked) {
+                        clearRecipientSelection();
+                    }
+                }
+            });
+        }
+
+        radios.forEach(radio => radio.addEventListener('change', syncSelects));
+        syncSelects();
+
+        const attachmentsInput = document.getElementById('attachmentsInput');
+        const attachmentsList = document.getElementById('attachmentsList');
+        if (attachmentsInput && attachmentsList && typeof DataTransfer !== 'undefined') {
+            const dt = new DataTransfer();
+
+            function formatBytes(bytes) {
+                if (bytes < 1024) return bytes + ' B';
+                if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+                return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+            }
+
+            function renderAttachments() {
+                attachmentsList.innerHTML = '';
+                if (dt.files.length === 0) {
+                    attachmentsList.hidden = true;
+                    return;
+                }
+                attachmentsList.hidden = false;
+                Array.from(dt.files).forEach((file, idx) => {
+                    const chip = document.createElement('span');
+                    chip.className = 'comm-attachment-chip';
+
+                    const nameSpan = document.createElement('span');
+                    nameSpan.className = 'comm-attachment-chip-name';
+                    nameSpan.textContent = file.name + ' (' + formatBytes(file.size) + ')';
+
+                    const removeBtn = document.createElement('button');
+                    removeBtn.type = 'button';
+                    removeBtn.className = 'comm-attachment-chip-remove';
+                    removeBtn.setAttribute('aria-label', 'Rimuovi ' + file.name);
+                    removeBtn.textContent = '×';
+                    removeBtn.addEventListener('click', () => {
+                        dt.items.remove(idx);
+                        attachmentsInput.files = dt.files;
+                        renderAttachments();
+                    });
+
+                    chip.appendChild(nameSpan);
+                    chip.appendChild(removeBtn);
+                    attachmentsList.appendChild(chip);
+                });
+            }
+
+            attachmentsInput.addEventListener('change', () => {
+                Array.from(attachmentsInput.files).forEach(file => {
+                    if (dt.items.length < 5) {
+                        dt.items.add(file);
+                    }
+                });
+                attachmentsInput.files = dt.files;
+                renderAttachments();
+            });
+        }
+    });
+</script>
+</body>
+</html>

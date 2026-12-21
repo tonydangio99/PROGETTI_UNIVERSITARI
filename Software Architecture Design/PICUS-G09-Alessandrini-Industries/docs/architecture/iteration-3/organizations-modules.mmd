@@ -1,0 +1,96 @@
+flowchart LR
+    subgraph ORG["organizations"]
+        subgraph O_WEB["web"]
+            ErogatoriController["ErogatoriController<br/>GET /banco/erogatori (BANCO)<br/>GET /banco/erogatori/{id}/calendario"]
+            OperatoreAvailabilityController["OperatoreAvailabilityController<br/>/calendario/** (OPT, OPERATORE)<br/>vedi, aggiungi, elimina slot (ADR-015)"]
+            AvailabilityForm["AvailabilityForm<br/>giorno singolo o giorni della settimana<br/>in un intervallo, durata slot"]
+            RecipientNameAdvice["RecipientNameAdvice<br/>nome nel saluto della dashboard"]
+        end
+
+        subgraph O_APP["application"]
+            OrganizationService["OrganizationService<br/>search(ErogatoriFilter) (ADR-007, ADR-019)<br/>getRecipientCalendarMonth<br/>gestione disponibilità dell'utente corrente"]
+            ErogatoriFilter["«record»<br/>ErogatoriFilter<br/>measureId, q, data, orario,<br/>comune di riferimento, raggio km"]
+            RecipientView["«record»<br/>RecipientView"]
+            RecipientCalendarView["«record»<br/>RecipientCalendarView<br/>CalendarDayView · CalendarSlotView"]
+        end
+
+        subgraph O_DOM["domain"]
+            Recipient["Recipient<br/>id (= id dello UserAccount), name, type,<br/>city, municipalityCode, offeredMeasureIds,<br/>temporarilyUnavailable, assignmentLimitReached, version<br/>addAvailabilities, bookAvailability, releaseByAssignment"]
+            AvailabilitySlot["«value object»<br/>AvailabilitySlot<br/>measureId, data, inizio, fine,<br/>bookedByAssignmentId"]
+            Municipality["«value object»<br/>Municipality<br/>istatCode, name, lat, lon"]
+            GeoDistance["GeoDistance<br/>haversineKm"]
+            RecipientRepository["«interface»<br/>RecipientRepository"]
+            MunicipalityRepository["«interface»<br/>MunicipalityRepository"]
+        end
+
+        subgraph O_INF["infrastructure"]
+            JpaRecipientRepository["JpaRecipientRepository"]
+            SpringDataRecipientRepository["«Spring Data»<br/>SpringDataRecipientRepository"]
+            RecipientEntity["«JPA entity»<br/>RecipientEntity, @Version<br/>recipients · recipient_offered_measures"]
+            AvailabilityEmbeddable["«Embeddable»<br/>AvailabilityEmbeddable<br/>recipient_availabilities"]
+            JpaMunicipalityRepository["JpaMunicipalityRepository"]
+            SpringDataMunicipalityRepository["«Spring Data»<br/>SpringDataMunicipalityRepository"]
+            MunicipalityEntity["«JPA entity»<br/>MunicipalityEntity<br/>municipalities"]
+            DatasetLoader["CampaniaMunicipalityDatasetLoader<br/>«ApplicationRunner»<br/>carica municipalities-campania.csv"]
+        end
+
+        subgraph O_API["api"]
+            RecipientQueryService["«interface»<br/>RecipientQueryService<br/>sola lettura: erogatori, città,<br/>distanze, coordinate, disponibilità"]
+            AvailabilityReservationService["«interface»<br/>AvailabilityReservationService<br/>reserve, release (ADR-020)"]
+            ODtos["«record»<br/>RecipientDto · AvailabilitySlotDto<br/>GeoPointDto"]
+            RecipientType["«enumeration»<br/>RecipientType"]
+        end
+    end
+
+    subgraph EXT["api di altri moduli"]
+        CatalogQueryService["«interface»<br/>CatalogQueryService · MeasureDto<br/>catalog.api"]
+        CurrentUserProvider["«interface»<br/>CurrentUserProvider<br/>identity.api"]
+    end
+
+    ErogatoriController -->|chiama| OrganizationService
+    ErogatoriController -->|costruisce| ErogatoriFilter
+    ErogatoriController -->|mostra| RecipientView
+    ErogatoriController -->|mostra| RecipientCalendarView
+    OperatoreAvailabilityController -->|chiama| OrganizationService
+    OperatoreAvailabilityController -->|usa| AvailabilityForm
+    OperatoreAvailabilityController -->|"usa (MeasureDto)"| CatalogQueryService
+    RecipientNameAdvice -->|usa| RecipientQueryService
+    RecipientNameAdvice -->|"usa (utente corrente)"| CurrentUserProvider
+
+    OrganizationService -.->|implementa| RecipientQueryService
+    OrganizationService -.->|implementa| AvailabilityReservationService
+    OrganizationService -->|restituisce| RecipientView
+    OrganizationService -->|restituisce| RecipientCalendarView
+    RecipientQueryService -->|restituisce| ODtos
+    ODtos --> RecipientType
+
+    OrganizationService -->|coordina| Recipient
+    OrganizationService -->|usa| RecipientRepository
+    OrganizationService -->|usa| MunicipalityRepository
+    OrganizationService -->|usa| GeoDistance
+    Recipient -->|"0..*"| AvailabilitySlot
+    Recipient --> RecipientType
+    Municipality -->|usa| GeoDistance
+
+    JpaRecipientRepository -.->|implementa| RecipientRepository
+    JpaRecipientRepository -->|delega| SpringDataRecipientRepository
+    SpringDataRecipientRepository -->|persiste| RecipientEntity
+    RecipientEntity -->|"0..*"| AvailabilityEmbeddable
+    JpaMunicipalityRepository -.->|implementa| MunicipalityRepository
+    JpaMunicipalityRepository -->|delega| SpringDataMunicipalityRepository
+    SpringDataMunicipalityRepository -->|persiste| MunicipalityEntity
+    DatasetLoader -->|"saveAll se vuota"| MunicipalityRepository
+
+    OrganizationService -->|"usa (nomi e stato delle misure)"| CatalogQueryService
+    OrganizationService -->|"usa (utente e ruolo)"| CurrentUserProvider
+
+    classDef web fill:#DAE8FC,stroke:#6C8EBF,color:#1A3A5F
+    classDef app fill:#FFF2CC,stroke:#D6B656,color:#5C4A0B
+    classDef dom fill:#D5E8D4,stroke:#82B366,color:#27500A
+    classDef inf fill:#FAE3D9,stroke:#D79B6E,color:#712B13
+    classDef api fill:#E1D5E7,stroke:#9673A6,color:#3C3489
+    class ErogatoriController,OperatoreAvailabilityController,AvailabilityForm,RecipientNameAdvice web
+    class OrganizationService,ErogatoriFilter,RecipientView,RecipientCalendarView app
+    class Recipient,AvailabilitySlot,Municipality,GeoDistance,RecipientRepository,MunicipalityRepository dom
+    class JpaRecipientRepository,SpringDataRecipientRepository,RecipientEntity,AvailabilityEmbeddable,JpaMunicipalityRepository,SpringDataMunicipalityRepository,MunicipalityEntity,DatasetLoader inf
+    class RecipientQueryService,AvailabilityReservationService,ODtos,RecipientType,CatalogQueryService,CurrentUserProvider api

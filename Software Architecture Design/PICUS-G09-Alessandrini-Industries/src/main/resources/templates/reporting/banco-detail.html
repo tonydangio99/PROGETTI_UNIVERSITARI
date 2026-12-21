@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PICUS - Dettaglio scheda trimestrale</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/stylesheet.css" th:href="@{/css/stylesheet.css}">
+    <th:block th:replace="~{fragments/picus-chrome :: pwaHead}"></th:block>
+    <script th:replace="~{fragments/picus-chrome :: themeInitScript}"></script>
+</head>
+<body class="dashboard-body">
+
+<div th:replace="~{fragments/picus-chrome :: navbar('rendicontazione')}"></div>
+
+<main class="comm-main" th:with="r=${detail.report()}">
+    <section class="comm-card">
+        <div th:if="${successMessage}" class="comm-alert-success" role="status" th:text="${successMessage}"></div>
+        <div th:if="${errorMessage}" class="rep-alert rep-alert-error" role="alert" th:text="${errorMessage}"></div>
+
+        <div class="comm-header">
+            <h1 class="comm-title" th:text="${'Scheda trimestrale – ' + detail.operatorName()}">Scheda trimestrale</h1>
+            <p class="comm-subtitle" th:text="${r.periodLabel()}">Ottobre - Novembre - Dicembre 2026</p>
+        </div>
+
+        <dl class="rep-receipt-data">
+            <dt>Stato</dt>
+            <dd>
+                <span class="rep-badge" th:classappend="${'rep-badge-' + r.status().name().toLowerCase()}"
+                      th:text="${r.statusLabel()}">In attesa di valutazione</span>
+            </dd>
+            <dt>Numero di ricevuta</dt><dd th:text="${r.receiptNumber()}">2026-Q4-1A2B3C4D-20270110103000</dd>
+            <dt>Data e ora di invio</dt>
+            <dd th:text="${r.submittedAt() != null} ? ${#temporals.format(r.submittedAt(), 'dd/MM/yyyy HH:mm:ss')} : '–'"></dd>
+            <th:block th:if="${r.approvedAt() != null}">
+                <dt>Approvata il</dt>
+                <dd th:text="${#temporals.format(r.approvedAt(), 'dd/MM/yyyy HH:mm:ss')}">12/01/2027 09:15:00</dd>
+            </th:block>
+        </dl>
+
+        <div th:replace="~{reporting/fields :: rejection(${r})}"></div>
+        <div th:replace="~{reporting/fields :: readonly(${r})}"></div>
+
+        <!-- US#116: approvazione definitiva consentita solo quando la scheda è "In attesa di valutazione" (INVIATA) -->
+        <section class="rep-summary-section" th:if="${detail.canApprove()}">
+            <header><h2>Approva scheda</h2></header>
+            <form th:action="@{/banco/rendicontazione/schede/{id}/approva(id=${r.id()})}"
+                  method="post"
+                  class="rep-submit-form"
+                  data-confirm-title="Confermare l'approvazione definitiva della scheda trimestrale?"
+                  data-confirm-message="Dopo l'approvazione la scheda non potrà più essere modificata né rifiutata.">
+                <p class="rep-hint">L'approvazione è definitiva: la scheda non potrà più essere modificata né rifiutata.</p>
+                <div class="rep-actions">
+                    <button type="submit" class="comm-submit-btn">Approva</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Esportazione consentita solo quando la scheda è stata approvata (APPROVATA, US#116) -->
+        <section class="rep-summary-section" th:if="${r.status().name() == 'APPROVATA'}">
+            <header><h2>Esporta scheda approvata</h2></header>
+            <p class="rep-hint">La scheda è stata approvata ed è pronta per l'esportazione ministeriale.</p>
+            <form th:action="@{/banco/rendicontazione/export}"
+                  method="post"
+                  style="display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-end;">
+                <input type="hidden" name="periodo" th:value="${r.periodCode()}">
+                <input type="hidden" name="operatore" th:value="${detail.operatorId()}">
+                <div>
+                    <span id="detail-export-formato-label" class="rep-label" style="display:block;font-size:.85rem;">Formato</span>
+                    <!-- Segmented radios instead of a native select popup: large stable
+                         targets, no open/close flicker between the two formats. -->
+                    <div class="cal-mode-tabs export-format-tabs" role="group" aria-labelledby="detail-export-formato-label">
+                        <th:block th:each="f, i : ${exportFormats}">
+                            <input type="radio" class="cal-mode-radio" name="formato"
+                                   th:id="'detail-export-' + ${f.name()}"
+                                   th:value="${f.name()}"
+                                   th:checked="${i.first}">
+                            <label class="cal-mode-tab" th:for="'detail-export-' + ${f.name()}"
+                                   th:text="${f.getLabel()}">CSV (.csv)</label>
+                        </th:block>
+                    </div>
+                </div>
+                <button type="submit" class="comm-submit-btn">Esporta</button>
+            </form>
+        </section>
+
+        <!-- US#98: rifiuto consentito solo quando la scheda è in stato "In attesa di valutazione" (INVIATA) -->
+        <section class="rep-summary-section" th:if="${detail.canReject()}">
+            <header><h2>Rifiuta scheda e richiedi rettifica</h2></header>
+            <form th:action="@{/banco/rendicontazione/schede/{id}/rifiuta(id=${r.id()})}"
+                  th:object="${rejectForm}"
+                  method="post"
+                  novalidate
+                  class="rep-submit-form">
+                <div class="comm-field">
+                    <label class="rep-label" for="reason">Motivazione del rifiuto (obbligatoria)</label>
+                    <textarea id="reason"
+                              th:field="*{reason}"
+                              class="comm-input"
+                              rows="3"
+                              maxlength="2000"
+                              required
+                              placeholder="Indica chiaramente quali dati o conteggi l'Operatore deve correggere"></textarea>
+                    <div class="rep-hint">Non inserire mai dati personali dei destinatari nella motivazione.</div>
+                    <div class="invalid-feedback" th:if="${#fields.hasErrors('reason')}" th:errors="*{reason}"></div>
+                </div>
+                <div class="rep-actions">
+                    <a class="rep-secondary-btn" th:href="@{/banco/rendicontazione}">Torna all'elenco</a>
+                    <button type="submit" class="comm-submit-btn">Rifiuta scheda</button>
+                </div>
+            </form>
+        </section>
+
+        <div class="rep-actions" th:unless="${detail.canReject()}">
+            <a class="rep-secondary-btn" th:href="@{/banco/rendicontazione}">Torna all'elenco</a>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{fragments/picus-chrome :: footer}"></div>
+<th:block th:replace="~{fragments/picus-chrome :: userMenuScript}"></th:block>
+</body>
+</html>

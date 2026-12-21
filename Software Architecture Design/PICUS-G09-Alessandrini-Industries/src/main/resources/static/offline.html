@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0b192c">
+    <title>PICUS - Connessione assente</title>
+    <script>
+        // Stesso tema scelto in app (se presente): la pagina offline deve
+        // restare leggibile anche quando l'OS ha lo schema opposto.
+        try {
+            var t = localStorage.getItem('picus-theme');
+            if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
+        } catch (e) { /* fallback: prefers-color-scheme */ }
+    </script>
+    <style>
+        /* Sfondo e testo sono variabili accoppiate: in ogni tema il testo
+           risulta sempre contrastante con lo sfondo della card. */
+        :root {
+            color-scheme: light;
+            --page-bg: #e4e6eb;
+            --card-bg: #ffffff;
+            --card-border: #d1d5db;
+            --text: #111827;
+        }
+        body {
+            margin: 0;
+            font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--page-bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            box-sizing: border-box;
+        }
+        .card {
+            background-color: var(--card-bg);
+            color: var(--text);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 40px 32px;
+            text-align: center;
+            max-width: 520px;
+        }
+        .card h1 { margin: 0 0 12px; font-size: 24px; color: var(--text); }
+        .card p { margin: 0 0 24px; line-height: 1.5; color: var(--text); }
+        a.btn {
+            display: inline-block;
+            background-color: #0b192c;
+            color: #ffffff;
+            border-radius: 6px;
+            padding: 12px 26px;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                color-scheme: dark;
+                --page-bg: #0f172a;
+                --card-bg: #1e293b;
+                --card-border: #334155;
+                --text: #e5e7eb;
+            }
+        }
+        html[data-theme="light"] {
+            color-scheme: light;
+            --page-bg: #e4e6eb;
+            --card-bg: #ffffff;
+            --card-border: #d1d5db;
+            --text: #111827;
+        }
+        html[data-theme="dark"] {
+            color-scheme: dark;
+            --page-bg: #0f172a;
+            --card-bg: #1e293b;
+            --card-border: #334155;
+            --text: #e5e7eb;
+        }
+    </style>
+</head>
+<body>
+    <main class="card">
+        <h1>Connessione assente</h1>
+        <p>Al momento non riesci a raggiungere PICUS perché il dispositivo è offline.
+           Controlla la connessione e riprova.</p>
+        <a class="btn" href="/">Torna alla pagina principale</a>
+    </main>
+</body>
+</html>

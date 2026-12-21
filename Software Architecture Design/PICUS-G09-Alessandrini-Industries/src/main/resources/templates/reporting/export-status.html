@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta th:if="${job.status().isRunning()}" http-equiv="refresh" content="3">
+    <title>PICUS - Stato esportazione rendicontazione</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/stylesheet.css" th:href="@{/css/stylesheet.css}">
+    <th:block th:replace="~{fragments/picus-chrome :: pwaHead}"></th:block>
+    <script th:replace="~{fragments/picus-chrome :: themeInitScript}"></script>
+</head>
+<body class="dashboard-body">
+
+<div th:replace="~{fragments/picus-chrome :: navbar('rendicontazione')}"></div>
+
+<main class="comm-main">
+    <section class="comm-card">
+        <div class="comm-header">
+            <h1 class="comm-title">Esportazione rendicontazione</h1>
+            <p class="comm-subtitle">
+                <span th:text="${job.periodLabel()}">Ottobre - Novembre - Dicembre 2026</span> ·
+                <span th:text="${job.formatLabel()}">CSV (.csv)</span>
+            </p>
+        </div>
+
+        <dl class="rep-receipt-data">
+            <dt>Stato</dt>
+            <dd>
+                <span class="rep-badge"
+                      th:classappend="${job.status().name() == 'PRONTO' ? 'rep-badge-inviata' : (job.status().name() == 'FALLITO' ? 'rep-badge-rifiutata' : '')}"
+                      th:text="${job.statusLabel()}">Elaborazione in corso</span>
+            </dd>
+            <dt>Operatore</dt><dd th:text="${job.operatorName()}">Tutti gli operatori</dd>
+            <dt>Trimestre</dt><dd th:text="${job.periodCode()}">2026-Q4</dd>
+            <dt>Richiesto il</dt>
+            <dd th:text="${#temporals.format(job.createdAt(), 'dd/MM/yyyy HH:mm:ss')}"></dd>
+            <dt th:if="${job.completedAt() != null}">Completato il</dt>
+            <dd th:if="${job.completedAt() != null}"
+                th:text="${#temporals.format(job.completedAt(), 'dd/MM/yyyy HH:mm:ss')}"></dd>
+        </dl>
+
+        <div th:if="${job.status().isRunning()}" class="rep-alert rep-alert-warning" role="status">
+            Generazione del file in corso in background. Questa pagina si aggiorna automaticamente ogni 3 secondi.
+        </div>
+
+        <div th:if="${job.status().name() == 'PRONTO' and job.fileAvailable()}" class="comm-alert-success" role="status">
+            Il file è pronto. I file di esportazione restano disponibili per 24 ore.
+        </div>
+
+        <div th:if="${job.status().name() == 'PRONTO' and !job.fileAvailable()}" class="rep-alert rep-alert-warning" role="status">
+            Il file generato è scaduto (oltre 24 ore) ed è stato rimosso. Avvia una nuova esportazione.
+        </div>
+
+        <div th:if="${job.status().name() == 'FALLITO'}" class="rep-alert rep-alert-error" role="alert">
+            <span th:text="${job.errorMessage() ?: 'Errore durante la generazione del file'}">Errore</span>
+        </div>
+
+        <div class="rep-actions">
+            <a class="rep-secondary-btn" th:href="@{/banco/rendicontazione}">Torna alla rendicontazione</a>
+
+            <a th:if="${job.status().name() == 'PRONTO' and job.fileAvailable()}"
+               class="comm-submit-btn rep-link-btn"
+               th:href="@{/banco/rendicontazione/export/{id}/download(id=${job.id()})}">
+                Scarica file
+            </a>
+
+            <form th:if="${job.status().name() == 'FALLITO' or (job.status().name() == 'PRONTO' and !job.fileAvailable())}"
+                  method="post"
+                  th:action="@{/banco/rendicontazione/export}">
+                <input type="hidden" name="periodo" th:value="${job.periodCode()}">
+                <input th:if="${job.operatorId() != null}" type="hidden" name="operatore" th:value="${job.operatorId()}">
+                <input type="hidden" name="formato" th:value="${job.format().name()}">
+                <button type="submit" class="comm-submit-btn">Riprova esportazione</button>
+            </form>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{fragments/picus-chrome :: footer}"></div>
+<th:block th:replace="~{fragments/picus-chrome :: userMenuScript}"></th:block>
+</body>
+</html>

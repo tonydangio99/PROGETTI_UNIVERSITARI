@@ -1,0 +1,98 @@
+flowchart TB
+    subgraph PICUS["PICUS modular monolith"]
+        subgraph COMM["communications"]
+            comm_web["web"]
+            comm_app["application"]
+            comm_dom["domain"]
+            comm_inf["infrastructure"]
+        end
+
+        subgraph REQ["requests"]
+            req_web["web"]
+            req_app["application"]
+            req_dom["domain"]
+            req_inf["infrastructure"]
+            req_api["api (vuoto, ADR-016)"]
+        end
+
+        subgraph ORG["organizations"]
+            org_web["web"]
+            org_app["application"]
+            org_dom["domain"]
+            org_inf["infrastructure"]
+            org_api["api"]
+        end
+
+        subgraph CAT["catalog"]
+            cat_web["web"]
+            cat_app["application"]
+            cat_dom["domain"]
+            cat_inf["infrastructure"]
+            cat_api["api"]
+        end
+
+        subgraph ID["identity"]
+            id_web["web"]
+            id_app["application"]
+            id_dom["domain"]
+            id_inf["infrastructure"]
+            id_api["api"]
+        end
+    end
+
+    comm_web --> comm_app
+    comm_web --> comm_dom
+    comm_app --> comm_dom
+    comm_inf --> comm_dom
+
+    req_web --> req_app
+    req_web --> req_dom
+    req_app --> req_dom
+    req_inf --> req_dom
+
+    org_web --> org_app
+    org_web --> org_api
+    org_app --> org_dom
+    org_dom --> org_api
+    org_inf --> org_dom
+    org_inf --> org_api
+    org_app -.->|implementa| org_api
+
+    cat_web --> cat_app
+    cat_app --> cat_dom
+    cat_inf --> cat_dom
+    cat_app -.->|implementa| cat_api
+
+    id_web --> id_api
+    id_app --> id_dom
+    id_dom --> id_api
+    id_inf --> id_dom
+    id_inf --> id_api
+    id_inf --> id_web
+    id_app -.->|implementa| id_api
+
+    comm_app -->|usa| org_api
+    comm_app -->|usa| cat_api
+    comm_app -->|usa| id_api
+    comm_web -->|usa| id_api
+
+    req_app -->|usa| org_api
+    req_app -->|usa| cat_api
+    req_app -->|usa| id_api
+    req_web -->|usa| id_api
+
+    org_app -->|usa| cat_api
+    org_app -->|usa| id_api
+    org_web -->|usa| cat_api
+    org_web -->|usa| id_api
+
+    classDef web fill:#DAE8FC,stroke:#6C8EBF,color:#1A3A5F
+    classDef app fill:#FFF2CC,stroke:#D6B656,color:#5C4A0B
+    classDef dom fill:#D5E8D4,stroke:#82B366,color:#27500A
+    classDef inf fill:#FAE3D9,stroke:#D79B6E,color:#712B13
+    classDef api fill:#E1D5E7,stroke:#9673A6,color:#3C3489
+    class comm_web,req_web,org_web,cat_web,id_web web
+    class comm_app,req_app,org_app,cat_app,id_app app
+    class comm_dom,req_dom,org_dom,cat_dom,id_dom dom
+    class comm_inf,req_inf,org_inf,cat_inf,id_inf inf
+    class req_api,org_api,cat_api,id_api api

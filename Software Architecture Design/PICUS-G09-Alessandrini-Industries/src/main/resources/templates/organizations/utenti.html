@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PICUS - Gestione Utenti</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/stylesheet.css" th:href="@{/css/stylesheet.css}">
+    <th:block th:replace="~{fragments/picus-chrome :: pwaHead}"></th:block>
+    <script th:replace="~{fragments/picus-chrome :: themeInitScript}"></script>
+</head>
+<body class="dashboard-body">
+
+<div th:replace="~{fragments/picus-chrome :: navbar('utenti')}"></div>
+
+<main class="req-main usr-main">
+    <section class="req-card">
+        <div class="req-list-top">
+            <div>
+                <h1 class="req-title">Gestione Utenti (OPT &amp; Operatori)</h1>
+                <p class="req-subtitle">Crea nuovi account e gestisci le credenziali di accesso delle Organizzazioni Partner e degli Operatori</p>
+            </div>
+            <div class="usr-header-actions">
+                <form id="csvImportForm"
+                      th:action="@{/banco/utenti/importa-csv}"
+                      method="post"
+                      enctype="multipart/form-data">
+                    <input type="file"
+                           id="csvImportInput"
+                           name="file"
+                           accept=".csv,text/csv"
+                           hidden>
+                    <button type="button"
+                            id="csvImportTrigger"
+                            class="usr-btn-import">Importa Utenti da .CSV</button>
+                </form>
+                <a th:href="@{/banco/utenti/nuovo}" class="req-btn-submit">Nuovo Account</a>
+            </div>
+        </div>
+
+        <div th:if="${successMessage}" class="cat-alert cat-alert-success" role="alert" th:text="${successMessage}"></div>
+        <div th:if="${errorMessage}" class="cat-alert cat-alert-error" role="alert" th:text="${errorMessage}"></div>
+
+        <div th:if="${#lists.isEmpty(accounts)}" class="req-empty-state">
+            Nessun account OPT o Operatore registrato.
+        </div>
+
+        <section th:unless="${#lists.isEmpty(accounts)}" class="req-list-section">
+            <div class="req-list-header usr-list-header" role="row">
+                <div>Nome / Struttura</div>
+                <div class="req-col-center">Tipologia</div>
+                <div>Email di accesso</div>
+                <div>Telefono</div>
+                <div>Codice Fiscale / P.IVA</div>
+                <div>IBAN</div>
+                <div>Comune / Indirizzo</div>
+                <div class="req-col-center">Azioni</div>
+                <div class="req-col-center">Rimuovi</div>
+            </div>
+
+            <div class="cat-list-body">
+                <div th:each="acc : ${accounts}" class="req-row usr-row">
+                    <div class="cat-cell-name" th:text="${acc.displayName()}">OPT Caritas Aversa</div>
+
+                    <div class="req-cell-status">
+                        <span class="cat-category-pill"
+                              th:text="${acc.categoryLabel()}">OPT</span>
+                    </div>
+
+                    <div class="usr-cell-email" th:text="${acc.email()}">aversa@opt.it</div>
+
+                    <div class="usr-cell-email"
+                         th:classappend="${acc.phone() == null} ? ' req-muted-dash'"
+                         th:text="${acc.phone() != null} ? ${acc.phone()} : '—'">—</div>
+
+                    <div class="usr-mono usr-cell-code"
+                         th:classappend="${acc.taxCode() == null} ? ' req-muted-dash'"
+                         th:text="${acc.taxCode() != null} ? ${acc.taxCode()} : '—'">—</div>
+
+                    <div class="usr-mono usr-cell-code"
+                         th:classappend="${acc.iban() == null} ? ' req-muted-dash'"
+                         th:text="${acc.iban() != null} ? ${acc.iban()} : '—'">—</div>
+
+                    <div class="usr-location-cell">
+                        <div class="req-cell-beneficiary" th:text="${acc.city()}">Aversa (CE)</div>
+                        <div th:if="${acc.address() != null}"
+                             class="banco-requester-city"
+                             th:text="${acc.address()}">Via Roma, 1</div>
+                    </div>
+
+                    <div class="req-cell-actions usr-actions-group">
+                        <form th:action="@{/banco/utenti/{id}/credenziali(id=${acc.id()})}"
+                              method="post"
+                              data-confirm-title="Rigenerare e reinviare le credenziali?"
+                              th:attr="data-confirm-message=${'Verrà generata una nuova password temporanea valida 72 ore e inviata a ' + acc.email() + '.'}">
+                            <button type="submit" class="banco-btn-detail usr-btn-resend">Reinvia credenziali</button>
+                        </form>
+                        <a th:href="@{/banco/utenti/{id}/modifica(id=${acc.id()})}"
+                           class="banco-btn-detail usr-btn-edit">Modifica</a>
+                    </div>
+
+                    <div class="req-cell-actions">
+                        <form th:action="@{/banco/utenti/{id}/rimuovi(id=${acc.id()})}"
+                              method="post"
+                              data-confirm-title="Rimuovere definitivamente l'account?"
+                              th:attr="data-confirm-message=${'L''account di ' + acc.displayName() + ' (' + acc.email() + ') verrà eliminato definitivamente.'}">
+                            <button type="submit" class="banco-detail-btn-outline-danger usr-btn-remove">Rimuovi</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </section>
+</main>
+
+<div id="csvConfirmBackdrop"
+     class="picus-confirm-backdrop"
+     role="alertdialog"
+     aria-modal="true"
+     aria-labelledby="csvConfirmTitle"
+     aria-describedby="csvConfirmMessage"
+     hidden>
+    <div class="picus-confirm-dialog">
+        <h2 id="csvConfirmTitle" class="picus-confirm-title">Confermare l'importazione da CSV?</h2>
+        <p id="csvConfirmMessage" class="picus-confirm-message"></p>
+        <div class="picus-confirm-actions">
+            <button type="button" id="csvConfirmCancel" class="picus-confirm-btn-cancel">Annulla</button>
+            <button type="button" id="csvConfirmSubmit" class="picus-confirm-btn-continue">Continua</button>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/picus-chrome :: footer}"></div>
+<th:block th:replace="~{fragments/picus-chrome :: userMenuScript}"></th:block>
+
+<script>
+    (function () {
+        const trigger = document.getElementById('csvImportTrigger');
+        const input = document.getElementById('csvImportInput');
+        const form = document.getElementById('csvImportForm');
+        const backdrop = document.getElementById('csvConfirmBackdrop');
+        const messageEl = document.getElementById('csvConfirmMessage');
+        const cancelBtn = document.getElementById('csvConfirmCancel');
+        const submitBtn = document.getElementById('csvConfirmSubmit');
+
+        if (!trigger || !input || !form || !backdrop || !messageEl || !cancelBtn || !submitBtn) {
+            return;
+        }
+
+        function closeModal(resetFile) {
+            backdrop.hidden = true;
+            document.body.classList.remove('cat-modal-open');
+            if (resetFile) {
+                input.value = '';
+            }
+            trigger.focus();
+        }
+
+        function openModal(fileName, dataRowCount) {
+            const rowsText = dataRowCount === 1
+                ? '1 riga dati rilevata'
+                : dataRowCount + ' righe dati rilevate';
+            messageEl.textContent =
+                'Verranno importati gli utenti dal file «' + fileName + '» (' + rowsText + '). '
+                + 'Per ciascun account creato verrà inviata un\'email con la password temporanea.';
+            backdrop.hidden = false;
+            document.body.classList.add('cat-modal-open');
+            cancelBtn.focus();
+        }
+
+        trigger.addEventListener('click', function () {
+            input.value = '';
+            input.click();
+        });
+
+        input.addEventListener('change', function () {
+            const file = input.files && input.files[0];
+            if (!file) {
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function () {
+                const text = typeof reader.result === 'string' ? reader.result : '';
+                const nonEmptyLines = text.split(/\r?\n/).filter(function (line) {
+                    return line.trim().length > 0;
+                });
+                const dataRowCount = Math.max(0, nonEmptyLines.length - 1);
+                openModal(file.name, dataRowCount);
+            };
+            reader.onerror = function () {
+                openModal(file.name, 0);
+            };
+            reader.readAsText(file);
+        });
+
+        cancelBtn.addEventListener('click', function () {
+            closeModal(true);
+        });
+
+        submitBtn.addEventListener('click', function () {
+            closeModal(false);
+            HTMLFormElement.prototype.submit.call(form);
+        });
+
+        backdrop.addEventListener('click', function (event) {
+            if (event.target === backdrop) {
+                closeModal(true);
+            }
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && !backdrop.hidden) {
+                event.preventDefault();
+                closeModal(true);
+            }
+        });
+    })();
+</script>
+
+</body>
+</html>

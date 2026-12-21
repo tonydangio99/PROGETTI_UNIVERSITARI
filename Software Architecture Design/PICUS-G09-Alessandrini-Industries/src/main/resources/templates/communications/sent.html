@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PICUS - Comunicazioni Inviate</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/stylesheet.css" th:href="@{/css/stylesheet.css}">
+    <th:block th:replace="~{fragments/picus-chrome :: pwaHead}"></th:block>
+    <script th:replace="~{fragments/picus-chrome :: themeInitScript}"></script>
+</head>
+<body class="dashboard-body">
+
+<div th:replace="~{fragments/picus-chrome :: navbar('storico-comunicazioni')}"></div>
+
+<main class="req-main">
+    <section class="req-card">
+        <div class="req-list-top">
+            <div>
+                <h1 class="req-title">Storico Comunicazioni Inviate</h1>
+                <p class="req-subtitle">Monitoraggio invii e stato delle ricevute di lettura</p>
+            </div>
+        </div>
+
+        <div th:if="${#lists.isEmpty(communications)}" class="req-empty-state">
+            Nessuna comunicazione inviata finora.
+        </div>
+
+        <section th:unless="${#lists.isEmpty(communications)}" class="req-list-section">
+            <div class="req-list-header comm-sent-list-header" role="row">
+                <div>Data Invio</div>
+                <div>Oggetto</div>
+                <div>Destinatari</div>
+                <div class="req-col-center">Stato Lettura</div>
+                <div class="req-col-center">Dettagli</div>
+            </div>
+
+            <div class="cat-list-body">
+                <div th:each="c : ${communications}" class="req-row comm-sent-row">
+                    <div class="req-cell-date"
+                         th:text="${#temporals.format(c.sentAt, 'dd/MM/yyyy HH:mm')}">16/11/2026 09:30</div>
+
+                    <div class="cat-cell-name" th:text="${c.subject}">Oggetto</div>
+
+                    <div class="req-cell-beneficiary" th:text="${c.targetDescription}">Tutti gli erogatori attivi</div>
+
+                    <div class="req-cell-status">
+                        <span class="req-status-pill req-pill-assigned"
+                              th:text="${c.readCount} + ' / ' + ${c.totalRecipients} + ' Letti'">0 / 0 Letti</span>
+                    </div>
+
+                    <div class="req-cell-actions">
+                        <a th:href="@{/banco/comunicazioni/{id}(id=${c.communicationId})}"
+                           class="banco-btn-detail">Verifica Ricevute</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </section>
+</main>
+
+<div th:replace="~{fragments/picus-chrome :: footer}"></div>
+<th:block th:replace="~{fragments/picus-chrome :: userMenuScript}"></th:block>
+
+</body>
+</html>

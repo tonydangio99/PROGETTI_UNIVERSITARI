@@ -1,0 +1,46 @@
+# Reverse proxy in front of picus.jar (ADR-033). The official nginx image fills in
+# ${PICUS_MONITOR_ALLOW} with envsubst when the container starts.
+
+server {
+    listen 80;
+
+    # Same limit as spring.servlet.multipart.max-request-size.
+    client_max_body_size 100m;
+
+    # Docker's DNS, read at every request: the proxy starts and keeps answering even when
+    # the app container is down, which is exactly when the maintenance page is needed.
+    resolver 127.0.0.11 valid=10s;
+    set $picus_app http://app:8080;
+
+    # Application down (connection refused, no answer, timeout): maintenance page with 503.
+    error_page 502 503 504 =503 /maintenance.html;
+    location = /maintenance.html {
+        root /usr/share/nginx/html;
+        internal;
+        add_header Retry-After 600 always;
+        add_header Cache-Control "no-store" always;
+    }
+
+    # Image of the maintenance page: served by the proxy itself, otherwise with the app down
+    # the request would fall into "location /" and get the maintenance page instead.
+    location = /picchio-paguro-manutenzione.gif {
+        root /usr/share/nginx/html;
+    }
+
+    # Health check: only the external monitor may poll it.
+    location = /actuator/health {
+        allow ${PICUS_MONITOR_ALLOW};
+        deny all;
+        proxy_pass $picus_app;
+        # Keep the app's 503 (DOWN) for the monitor, instead of the maintenance page.
+        proxy_intercept_errors off;
+    }
+
+    location / {
+        proxy_pass $picus_app;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}

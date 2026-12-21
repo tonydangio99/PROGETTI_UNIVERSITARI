@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PICUS - Catalogo Misure</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/stylesheet.css" th:href="@{/css/stylesheet.css}">
+    <th:block th:replace="~{fragments/picus-chrome :: pwaHead}"></th:block>
+    <script th:replace="~{fragments/picus-chrome :: themeInitScript}"></script>
+</head>
+<body class="dashboard-body">
+
+<div th:replace="~{fragments/picus-chrome :: navbar('catalogo')}"></div>
+
+<main class="cat-main">
+    <section class="cat-card">
+        <!-- Messaggi di feedback -->
+        <div th:if="${successMessage}" class="cat-alert cat-alert-success" role="alert" th:text="${successMessage}"></div>
+        <div th:if="${errorMessage}" class="cat-alert cat-alert-error" role="alert" th:text="${errorMessage}"></div>
+
+        <!--/* Intestazione catalogo per OPT e Operatore */-->
+        <div sec:authorize="!hasRole('BANCO')" class="cat-header">
+            <h1 class="cat-title">Catalogo Misure di Accompagnamento</h1>
+            <p class="cat-subtitle">Elenco delle Misure attive configurate dal Banco Alimentare</p>
+        </div>
+
+        <!--/* Sezione Aggiunta Misura (solo ROLE_BANCO) */-->
+        <section sec:authorize="hasRole('BANCO')" class="cat-add-section">
+            <h1 class="cat-title cat-title-add">Aggiungi Nuova Misura</h1>
+
+            <form th:action="@{/banco/catalogo}" th:object="${measureForm}" method="post" class="cat-add-form">
+                <div class="cat-add-grid">
+                    <div class="cat-field">
+                        <label for="name" class="cat-label">Nome Misura <span>*</span></label>
+                        <input type="text" id="name" th:field="*{name}" class="cat-input"
+                               placeholder="Esempio: Consulenza Legale" required>
+                    </div>
+                    <div class="cat-field">
+                        <label for="category" class="cat-label">Categoria <span>*</span></label>
+                        <input type="text" id="category" th:field="*{category}" list="categoryList"
+                               class="cat-input" placeholder="Seleziona o digita..." required>
+                    </div>
+                    <div class="cat-field">
+                        <label for="description" class="cat-label">Descrizione</label>
+                        <input type="text" id="description" th:field="*{description}" class="cat-input"
+                               maxlength="500" placeholder="Breve descrizione del servizio">
+                    </div>
+                </div>
+
+                <datalist id="categoryList">
+                    <option value="Accoglienza e Orientamento"></option>
+                    <option value="Salute e Benessere"></option>
+                    <option value="Educazione e Lavoro"></option>
+                    <option value="Tutela Diritti e Finanza"></option>
+                </datalist>
+
+                <div class="cat-add-actions">
+                    <button type="submit" class="cat-btn-primary">Aggiungi Misura</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Elenco Misure Attive -->
+        <section class="cat-list-section"
+                 th:classappend="${#lists.isEmpty(measures) ? 'is-empty' : ''} + ${!#authorization.expression('hasRole(''BANCO'')') ? ' cat-list-readonly' : ''}">
+            <div class="cat-list-header" role="row">
+                <div class="cat-col-name">Nome Misura</div>
+                <div class="cat-col-category">Categoria</div>
+                <div class="cat-col-desc">Descrizione</div>
+                <div class="cat-col-actions" sec:authorize="hasRole('BANCO')">Azioni</div>
+            </div>
+
+            <div class="cat-list-body">
+                <div th:if="${#lists.isEmpty(measures)}" class="cat-row cat-row-empty">
+                    Nessuna misura attiva presente nel catalogo.
+                </div>
+
+                <div th:each="m : ${measures}" class="cat-row">
+                    <div class="cat-cell-name" th:text="${m.name}">Nome</div>
+                    <div class="cat-cell-category">
+                        <span class="cat-category-pill" th:text="${m.category}">Categoria</span>
+                    </div>
+                    <div class="cat-cell-desc" th:text="${m.description}">Descrizione</div>
+                    <div class="cat-cell-actions" sec:authorize="hasRole('BANCO')">
+                        <button type="button"
+                                class="cat-btn-edit"
+                                th:attr="data-edit-url=@{/banco/catalogo/{id}/edit(id=${m.id})},
+                                         data-measure-name=${m.name},
+                                         data-measure-category=${m.category},
+                                         data-measure-description=${m.description}">
+                            Modifica
+                        </button>
+
+                        <form th:action="@{/banco/catalogo/{id}/deactivate(id=${m.id})}" method="post"
+                              data-confirm-title="Disattivare questa misura dal catalogo attivo?"
+                              data-confirm-message="Questa azione rimuoverà la misura dall'elenco attivo e non sarà più selezionabile per nuove richieste.">
+                            <button type="submit" class="cat-btn-deactivate">Disattiva</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </section>
+</main>
+
+<!--/* Pop-Up contestuale Modifica Misura (solo ROLE_BANCO) */-->
+<div sec:authorize="hasRole('BANCO')"
+     id="editMeasureModal"
+     class="cat-modal-backdrop"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="editMeasureModalTitle"
+     hidden>
+    <div class="cat-modal-dialog">
+        <button type="button"
+                id="closeEditMeasureModal"
+                class="cat-modal-close"
+                aria-label="Chiudi finestra di modifica">&times;</button>
+        <h2 id="editMeasureModalTitle" class="cat-sr-only">Modifica Misura</h2>
+
+        <form id="editMeasureForm" th:action="@{/banco/catalogo}" method="post" class="cat-modal-form">
+            <div class="cat-modal-field">
+                <label for="editMeasureName" class="cat-modal-label">Nome Misura <span>*</span></label>
+                <input type="text" id="editMeasureName" name="name" class="cat-input" required>
+            </div>
+
+            <div class="cat-modal-field">
+                <label for="editMeasureCategory" class="cat-modal-label">Categoria <span>*</span></label>
+                <input type="text" id="editMeasureCategory" name="category" list="categoryList" class="cat-input" required>
+            </div>
+
+            <div class="cat-modal-field">
+                <label for="editMeasureDescription" class="cat-modal-label">Descrizione</label>
+                <textarea id="editMeasureDescription" name="description" rows="4" maxlength="500"
+                          class="cat-textarea"></textarea>
+            </div>
+
+            <button type="submit" class="cat-modal-submit">Salva Modifiche</button>
+        </form>
+    </div>
+</div>
+
+<div th:replace="~{fragments/picus-chrome :: footer}"></div>
+<th:block th:replace="~{fragments/picus-chrome :: userMenuScript}"></th:block>
+
+<!--/* Script Pop-Up Modifica (solo ROLE_BANCO) */-->
+<script sec:authorize="hasRole('BANCO')">
+    (function () {
+        const modal = document.getElementById('editMeasureModal');
+        const form = document.getElementById('editMeasureForm');
+        const nameInput = document.getElementById('editMeasureName');
+        const categoryInput = document.getElementById('editMeasureCategory');
+        const descriptionInput = document.getElementById('editMeasureDescription');
+        const closeBtn = document.getElementById('closeEditMeasureModal');
+
+        if (!modal || !form) {
+            return;
+        }
+
+        let lastTrigger = null;
+
+        function openModal(triggerBtn) {
+            lastTrigger = triggerBtn;
+            form.setAttribute('action', triggerBtn.getAttribute('data-edit-url') || '');
+            nameInput.value = triggerBtn.getAttribute('data-measure-name') || '';
+            categoryInput.value = triggerBtn.getAttribute('data-measure-category') || '';
+            descriptionInput.value = triggerBtn.getAttribute('data-measure-description') || '';
+
+            modal.hidden = false;
+            document.body.classList.add('cat-modal-open');
+            nameInput.focus();
+        }
+
+        function closeModal() {
+            modal.hidden = true;
+            document.body.classList.remove('cat-modal-open');
+            if (lastTrigger) {
+                lastTrigger.focus();
+                lastTrigger = null;
+            }
+        }
+
+        document.querySelectorAll('.cat-btn-edit').forEach(function (button) {
+            button.addEventListener('click', function () {
+                openModal(button);
+            });
+        });
+
+        if (closeBtn) {
+            closeBtn.addEventListener('click', closeModal);
+        }
+
+        modal.addEventListener('click', function (event) {
+            if (event.target === modal) {
+                closeModal();
+            }
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && !modal.hidden) {
+                closeModal();
+            }
+        });
+    })();
+</script>
+</body>
+</html>
