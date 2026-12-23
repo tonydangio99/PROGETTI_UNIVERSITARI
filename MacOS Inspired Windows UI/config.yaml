@@ -33,8 +33,10 @@ bars:
         - "notifications"
         - "control_center"
         - "terminal"
+        - "separator"
         - "taskbar"
-      center: []
+      center:
+        - "clock"
       right:
         - "systray"
         - "wifi_on"
@@ -42,7 +44,16 @@ bars:
         - "bluetooth"
         - "volume"
         - "battery"
-        - "clock"
+    layouts:
+      left:
+        alignment: "left"
+        stretch: true
+      center:
+        alignment: "center"
+        stretch: false
+      right:
+        alignment: "right"
+        stretch: true
 
 widgets:
   notifications:
@@ -77,10 +88,21 @@ widgets:
         on_left: "exec powershell.exe -NoProfile -WindowStyle Hidden -Command Start-Process powershell.exe -WorkingDirectory C:\\Users\\YOUR_USERNAME"
         on_right: "do_nothing"
 
+  separator:
+    type: "yasb.custom.CustomWidget"
+    options:
+      label: ""
+      label_alt: ""
+      class_name: "separator-widget"
+      callbacks:
+        on_left: "do_nothing"
+        on_middle: "do_nothing"
+        on_right: "do_nothing"
+
   taskbar:
     type: "yasb.taskbar.TaskbarWidget"
     options:
-      icon_size: 16
+      icon_size: 15
       tooltip: false
       show_only_visible: false
       strict_filtering: true
@@ -115,6 +137,12 @@ widgets:
       pin_click_modifier: "alt"
       show_unpinned: false
       show_unpinned_button: true
+      show_in_popup: true
+      icons_per_row: 7
+      popup:
+        alignment: "right"
+        direction: "down"
+        offset_top: 6
       show_battery: false
       show_volume: false
       show_network: false
@@ -146,7 +174,7 @@ widgets:
       tooltip_label: "Signal: {data[signal]}\nLink speed: {data[rate]}\nDownload: {data[down]}\nUpload: {data[up]}"
       exec_options:
         run_cmd: "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File C:/Users/YOUR_USERNAME/.config/yasb/wifi_state.ps1 on"
-        run_interval: 5000
+        run_interval: 10000
         return_format: "json"
         hide_empty: true
       callbacks:
@@ -162,10 +190,11 @@ widgets:
       tooltip: true
       tooltip_label: "{data}"
       exec_options:
-        run_cmd: "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File C:/Users/YOUR_USERNAME/.config/yasb/wifi_state.ps1 off"
-        run_interval: 5000
+        run_cmd: 'netsh wlan show interfaces | findstr /R /C:"^ *SSID " >nul || echo Disconnected'
+        run_interval: 10000
         return_format: "string"
         hide_empty: true
+        use_shell: true
       callbacks:
         on_left: "exec cmd.exe /c start ms-settings:network-wifi"
         on_middle: "do_nothing"
@@ -232,15 +261,17 @@ widgets:
   clock:
     type: "yasb.clock.ClockWidget"
     options:
-      label: "{%a %d %b  %H:%M}"
-      label_alt: "{%d/%m/%Y %H:%M:%S}"
+      label: "{%d/%m/%y %H:%M}"
+      label_alt: "{%d/%m/%y %H:%M}"
+      locale: "it_IT"
+      tooltip: false
       timezones: []
       calendar:
         blur: false
         round_corners: true
         round_corners_type: "normal"
         border_color: "System"
-        alignment: "right"
+        alignment: "center"
         direction: "down"
         offset_top: 6
         offset_left: 0
@@ -253,4 +284,4 @@ widgets:
       callbacks:
         on_left: "toggle_calendar"
         on_middle: "do_nothing"
-        on_right: "toggle_label"
+        on_right: "do_nothing"

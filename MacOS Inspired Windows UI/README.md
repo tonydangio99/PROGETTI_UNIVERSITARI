@@ -26,8 +26,9 @@ No other theming tools, no patched system files.
 ## What you get
 
 - A **floating rounded top bar** (14px radius, small margin from the screen edges) that matches the dock: same dark blue-grey tint, same translucency, same thin white border.
-- Left side: notifications, quick-settings shortcut, terminal launcher and a **taskbar** with app icons. The focused app gets a subtle outline.
-- Right side: system tray (collapsed behind an arrow), Wi-Fi with a **hover tooltip** (signal, link speed, live download and upload), Bluetooth, volume, battery and a clock that opens a custom calendar.
+- Left side: notifications, quick-settings shortcut, terminal launcher, a thin separator, and a **taskbar** with app icons. The focused app gets a small marker above its icon.
+- Center: a clock with date and time that opens a custom calendar.
+- Right side: system tray (click the arrow for a popup grid of hidden icons), Wi-Fi with a **hover tooltip** (signal, link speed, live download and upload), Bluetooth, volume and battery.
 - **Color-coded battery**: green above 30%, yellow from 30% to 15%, red below 15%, green with a charging bolt while plugged in.
 - **Auto-hide**: the bar disappears on fullscreen apps (YouTube, PowerPoint slideshows) and the dock hides only when a window is maximized.
 - **Fixed-width widgets** (notification count, clock, battery percentage) so the bar does not "wiggle" when digits change.
@@ -39,9 +40,13 @@ No other theming tools, no patched system files.
 
 ![Bar left](screenshots/bar-left.png)
 
-**Top bar, right side:** tray arrow, Wi-Fi, Bluetooth (blue), volume, battery, clock.
+**Top bar, center and right side:** centered date/time, tray arrow, Wi-Fi, Bluetooth (blue), volume, battery.
 
 ![Bar right](screenshots/bar-right.png)
+
+**System tray popup:** hidden tray icons in a glass grid below the arrow.
+
+![Systray popup](screenshots/systray-popup.png)
 
 **Wi-Fi tooltip** (hover over the Wi-Fi icon). The labels in this screenshot are in Italian; the shared `config.yaml` uses English labels.
 
@@ -66,12 +71,13 @@ No other theming tools, no patched system files.
 | `config.yaml` | YASB configuration (bar, widgets, click actions). |
 | `styles.css` | YASB styles (colors, spacing, fonts, calendar). |
 | `wifi_state.ps1` | Small PowerShell script used by the Wi-Fi widget to read signal, link speed and traffic. |
+| `dot.png` | Tiny 4×3px marker image drawn above the icon of the currently focused app in the YASB taskbar. |
 | `screenshots/` | Images used in this README. |
 
 ## Requirements
 
 - Windows 11.
-- [YASB](https://github.com/amnweb/yasb/releases): install it and make sure `yasbc` works in a terminal.
+- [YASB](https://github.com/amnweb/yasb/releases) 2.x (tested on 2.0.9; 2.1.0 is the same v2 code): install it and make sure `yasbc` works in a terminal. Pin winget to 2.x if you use it, so `winget upgrade --all` cannot move you to YASB 3 (a rewrite with an incompatible config).
 - [Windhawk](https://windhawk.net): the mods below are installed from inside it.
 - Fonts:
   - **JetBrainsMono Nerd Font** (for the terminal, bell, control-center and Bluetooth icons).
@@ -87,7 +93,8 @@ No other theming tools, no patched system files.
    - `config.yaml`
    - `styles.css`
    - `wifi_state.ps1`
-2. Open `config.yaml` and replace `YOUR_USERNAME` with your Windows user name. It appears three times: in the `terminal` widget and in the two Wi-Fi widgets (`wifi_on` and `wifi_off`). Use `Ctrl+H` in your editor.
+   - `dot.png`
+2. Replace `YOUR_USERNAME` with your Windows user name (`Ctrl+H` in your editor). It appears twice in `config.yaml` (the `terminal` widget and `wifi_on`) and once in `styles.css` (the `dot.png` path for the focused-app marker). Skip `dot.png` and the last one if you don't want the marker.
 3. Restart YASB:
    ```powershell
    yasbc stop
@@ -136,13 +143,13 @@ bars:
 | Left | `notifications` | Bell + count. Left click opens the notification panel, right click clears notifications. |
 | Left | `control_center` | Slider icon. Sends **Win+A** to open Windows quick settings (see below). |
 | Left | `terminal` | Left click opens PowerShell in your home folder. Right click does nothing. |
-| Left | `taskbar` | Running apps as icons with hover previews. Middle click closes, right click opens the context menu. The focused app has a thin outline. |
-| Right | `systray` | Tray icons are collapsed behind a small arrow. `Alt` + click on an icon pins it. |
+| Left | `taskbar` | Running apps as 15px icons with hover previews. Middle click closes, right click opens the context menu. The focused app gets a small marker above its icon (no outline box). |
+| Right | `systray` | Hidden tray icons open in a popup grid below the arrow (`Alt` + click pins an icon; pinned icons stay in the bar). |
 | Right | `wifi_on` / `wifi_off` | Wi-Fi icon (crossed when disconnected). Hover for details, right click toggles the network name, left click opens Wi-Fi settings. See [Wi-Fi](#wi-fi-with-a-hover-tooltip). |
 | Right | `bluetooth` | Blue icon. Shows the connected device name if any. Left click opens Bluetooth settings. |
 | Right | `volume` | Icon changes with level and shows a crossed speaker when muted. Left click mutes, middle click opens sound settings, right click opens the volume menu. |
 | Right | `battery` | Percentage + icon. Right click switches the label to the time remaining, left click opens battery saver settings. |
-| Right | `clock` | `Sun 22 Nov  20:42`. Left click opens the calendar, right click switches to `dd/mm/yyyy hh:mm:ss`. |
+| Center | `clock` | `22/11/26 20:42`, centered on screen. Left click opens the calendar. See [Centering the clock](#centering-the-clock) before moving or resizing it. |
 
 ### Wi-Fi with a hover tooltip
 
@@ -214,11 +221,26 @@ Digits have different widths in proportional fonts ("1" is narrower than "0"), s
 ```css
 .notification-widget .label { min-width: 10px; }
 .battery-widget .label      { min-width: 32px; qproperty-alignment: 'AlignRight | AlignVCenter'; }
-.clock-widget .label        { min-width: 114px; qproperty-alignment: AlignCenter; }
-.clock-widget .label.alt    { min-width: 126px; }
+.clock-widget .label        { min-width: 100px; qproperty-alignment: AlignCenter; }
+.container-center           { min-width: 120px; max-width: 120px; }
 ```
 
 The values were tuned on one specific display (13px font, scaled display). Adjust them if you see extra space or if the text still moves.
+
+### Centering the clock
+
+The clock lives in the bar's `center` area, but that alone is not enough: YASB lays the bar out as three columns, and if the left or right side grows past its share, the center column shrinks and the clock slides sideways. Two settings keep it pinned to the true screen center — don't change one without the other:
+
+```yaml
+layouts:
+  left:   { alignment: "left",   stretch: true }
+  center: { alignment: "center", stretch: false }
+  right:  { alignment: "right",  stretch: true }
+```
+
+`stretch: false` on the center layout stops its column from absorbing surplus space, so the left and right columns split the remainder equally. The `.container-center` rule above then fixes the column to the clock's width (label 100px + padding/margins). If you change the clock format to something longer, update the 120px to match.
+
+This is also why the tray uses a **popup** instead of expanding inline: with many tray icons the expanded right side exceeds half the screen, which would steal space from the center column and shift the clock no matter what.
 
 ### Centering the Bluetooth icon
 
@@ -230,7 +252,11 @@ The clock opens YASB's calendar popup, restyled like a macOS-style panel: a big 
 
 ### Tray (systray)
 
-`show_unpinned: false` keeps the bar clean: only the arrow is visible and icons appear when you click it. Use `Alt` + click on an icon to pin the ones you always want. The tray reflects the programs that are actually running, so to see fewer icons stop programs from starting with Windows (Task Manager → Startup apps).
+The tray runs in popup mode (`show_in_popup: true`, `icons_per_row: 7`): the bar only shows the arrow and any pinned icons, and clicking the arrow opens a glass grid of the hidden icons below the bar, aligned to the right. The popup window uses the class `.systray-popup` in `styles.css`, so it takes the same tint, border and radius as the bar. Use `Alt` + click on an icon to pin the ones you always want in the bar.
+
+Popup mode is deliberate (see [Centering the clock](#centering-the-clock)): expanding the tray inline can make the right side wider than half the screen, which shifts the centered clock. The tray reflects the programs that are actually running, so to see fewer icons stop programs from starting with Windows (Task Manager → Startup apps).
+
+Note for inline mode: `show_unpinned_button: false` hides the arrow entirely and forces the unpinned icons to stay visible — there is then no way to collapse them again. Keep it `true`.
 
 ### Tooltips
 
@@ -238,25 +264,30 @@ Tooltips need the `.tooltip` selector. `QToolTip` does not work in YASB and leav
 
 ## The dock, Start menu and flyouts (Windhawk)
 
-Everything below is done with four Windhawk mods. These are the versions and settings used in the screenshots.
+Everything below is done with five Windhawk mods. These are the versions and settings used in the screenshots.
 
 | Mod | Version | Used for |
 |---|---|---|
 | Windows 11 Taskbar Styler | 1.11.2 | The dock at the bottom |
+| Taskbar Icon Size | 1.3.11 | Dock height 48, icons 24px (20px small) |
 | Taskbar auto-hide when maximized | 1.2.6 | Hides the dock only when a window is maximized |
 | Windows 11 Start Menu Styler | 1.8 | The Start menu |
 | Windows 11 Notification Center Styler | 1.8 | Notification center, calendar flyout and quick settings |
 
 ### Dock: Windows 11 Taskbar Styler
 
-- **Theme:** `LiquidGlass_variant_Alternate`
+- **Theme:** `Borderless` (fallback after a Windows update broke `LiquidGlass_variant_Alternate`: its background shrank and icons spilled out of the dock).
 - **Control styles** (Settings → Control styles → Add new):
 
 | Target | Style | Effect |
 |---|---|---|
 | `SystemTray.SystemTrayFrame` | `Visibility=Collapsed` | Hides the native system tray (YASB has its own). |
-| `Taskbar.TaskbarFrame#TaskbarFrame` | `HorizontalAlignment=Center` | Centers the dock frame horizontally. |
 | `Rectangle#BackgroundStroke` | `Visibility=Collapsed` | Hides the stroke drawn around the taskbar background. |
+| `Rectangle#BackgroundFill` | `Fill=#731C1E24` | Dark semi-transparent dock fill. Use `#991C1E24` to match the top bar's 60% opacity. |
+
+Do **not** add a `HorizontalAlignment=Center` rule on the taskbar frame: current Windows versions already center the dock, and the rule applies a second centering that shifts the dock roughly 260–290px to the right. No alignment or margin rules are used anymore.
+
+The **Taskbar Icon Size** mod sets the dock height to 48px with 24px icons (20px small icons, button widths 46/32px).
 
 ### Dock: Taskbar auto-hide when maximized
 
@@ -300,7 +331,8 @@ Everything is built from a few values, so you can re-theme by changing them in b
 | Token | Value |
 |---|---|
 | Surface tint | `rgb(28, 30, 36)` / `#1C1E24` |
-| Surface opacity (bar) | `0.45` |
+| Surface opacity (bar) | `0.60` |
+| Dock fill | `#731C1E24` (~45%; `#991C1E24` matches the bar's 60%) |
 | Surface opacity (Start menu) | `~0.70` (`B3`) |
 | Border | `1px solid rgba(255, 255, 255, 0.14)` |
 | Bar radius | `14px` |
@@ -314,7 +346,7 @@ Bar background in `styles.css`:
 
 ```css
 .yasb-bar {
-  background-color: rgba(28, 30, 36, 0.45);
+  background-color: rgba(28, 30, 36, 0.6);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 14px;
   padding: 0 8px;
@@ -335,7 +367,8 @@ Bar background in `styles.css`:
 - **Wi-Fi:** there is no signal-strength color or icon change, and the tooltip depends on a custom script (see above).
 - **Battery:** there is no icon that shows both a charging bolt and a fill level. The charging icon is a fixed glyph.
 - **Power-saver indicator:** a leaf on the battery would need a polling script, so it is not included.
-- **Tray:** it is an inline strip, not a popup grid. Layout (rows/columns) cannot be changed, only spacing, size and colors.
+- **Tray:** the popup grid has a fixed number of columns (`icons_per_row`); icons wrap to as many rows as needed.
+- **Centered clock:** it stays centered only while both sides fit in their half of the screen. Opening very many apps on the left (or using inline tray mode on a narrow screen) can shift it.
 - **CSS:** YASB uses Qt stylesheets. `line-height`, `backdrop-filter` and similar web properties are not supported.
 - **Windows' own windows:** apps with custom rendering (Chrome, Discord, Office...) cannot be styled by Windhawk.
 - **Recycle Bin:** Windows does not let you pin it to the taskbar directly.
@@ -356,6 +389,9 @@ Bar background in `styles.css`:
 | Wi-Fi icon shows `{data[...]}` | The placeholder is inside a `<span>`. Move it outside the span. |
 | No Wi-Fi icon at all | Check that `wifi_state.ps1` is in `%USERPROFILE%\.config\yasb\` and that `YOUR_USERNAME` was replaced. Test the script by hand: `powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.config\yasb\wifi_state.ps1" on` |
 | Too many tray icons | Disable startup programs in Task Manager. |
+| Clock shifts when the tray opens | Use popup mode (`show_in_popup: true`) and keep `layouts.center.stretch: false` plus the fixed `.container-center` width in sync. See [Centering the clock](#centering-the-clock). |
+| Focused-app marker missing above taskbar icons | Copy `dot.png` next to `config.yaml`/`styles.css` and replace `YOUR_USERNAME` in the `dot.png` URL in `styles.css`. |
+| Dock shifted right after a Windows update | Remove any `HorizontalAlignment=Center` control style on the taskbar frame — Windows centers the dock itself now, the rule double-centers it. |
 
 ## Credits
 

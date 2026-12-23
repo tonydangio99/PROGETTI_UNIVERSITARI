@@ -41,23 +41,25 @@ $m = [regex]::Matches($wlan, '\(Mbps\)\s*:\s*([\d.,]+)')
 if ($m.Count -gt 0) { $rate = $m[0].Groups[1].Value + ' Mbps' }
 
 $down = '-'; $up = '-'
-$ad = Get-NetAdapter -Physical | Where-Object { $_.Status -eq 'Up' -and $_.PhysicalMediaType -match '802\.11' } | Select-Object -First 1
+$ad = [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() |
+  Where-Object { $_.NetworkInterfaceType -eq 'Wireless80211' -and $_.OperationalStatus -eq 'Up' } |
+  Select-Object -First 1
 if ($ad) {
-  $st = Get-NetAdapterStatistics -Name $ad.Name
+  $st = $ad.GetIPStatistics()
   if ($st) {
-    $f = Join-Path $env:TEMP 'yasb_wifi_stats.txt'
+    $f = Join-Path $env:TEMP 'yasb_wifi_stats2.txt'
     $now = [DateTime]::UtcNow
     if (Test-Path $f) {
       $p = (Get-Content $f -Raw).Trim().Split(' ')
       if ($p.Count -eq 3) {
         $dt = ($now - [DateTime]::new([long]$p[0], [DateTimeKind]::Utc)).TotalSeconds
         if ($dt -gt 0.5 -and $dt -lt 60) {
-          $down = Fmt (([double]$st.ReceivedBytes - [double]$p[1]) / $dt)
-          $up   = Fmt (([double]$st.SentBytes     - [double]$p[2]) / $dt)
+          $down = Fmt (([double]$st.BytesReceived - [double]$p[1]) / $dt)
+          $up   = Fmt (([double]$st.BytesSent     - [double]$p[2]) / $dt)
         }
       }
     }
-    Set-Content -Path $f -Value ('{0} {1} {2}' -f $now.Ticks, $st.ReceivedBytes, $st.SentBytes)
+    Set-Content -Path $f -Value ('{0} {1} {2}' -f $now.Ticks, $st.BytesReceived, $st.BytesSent)
   }
 }
 
